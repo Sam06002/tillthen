@@ -1,0 +1,12 @@
+.gradle/
+.gradle-user-home/
+.idea/
+*.iml
+**/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+__pycache__/
+/node_modules/
