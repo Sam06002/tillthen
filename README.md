@@ -4,13 +4,15 @@
 <p align="center">An offline Android budget planner built around the dates that matter to you.</p>
 
 <p align="center">
-  <img src="app/src/main/assets/intro-poster.jpg" width="300" alt="Till Then welcome artwork with green orbital lines and the question How much can you spend till payday?">
+  <img src="app/src/main/assets/intro-poster.jpg" width="300" alt="Till Then welcome artwork with green orbital lines">
 </p>
 
 <p align="center"><strong>Android 8+ &nbsp;·&nbsp; Works offline &nbsp;·&nbsp; Budgets in ₹</strong></p>
 <p align="center"><a href="#try-it">Try the sample plan</a> &nbsp;·&nbsp; <a href="#build-for-android">Build for Android</a></p>
 
 ---
+
+The first-launch intro uses a 12-second animation with tappable playback, Skip, and a reduced-motion alternative.
 
 ## One balance. One deadline.
 

@@ -18,7 +18,7 @@ function openSetup(existing=false) {
   const heading=document.querySelector('#title'), fields=document.querySelector('#fields');
   const error=document.querySelector('#error'), submit=form.querySelector('.primary');
   const cancel=document.querySelector('#cancel');
-  let step=0, pace='weekly', given={}, lastSplit;
+  let step=0, pace='weekly', given={}, lastSplit, datePreview=null;
   const cents = value => Math.round(Number(value)*100);
   const sum = rows => rows.reduce((n,x)=>n+x.amount,0);
   const spendable = () => sum(draft.incomes)-draft.savings-draft.investment;
@@ -49,6 +49,11 @@ function openSetup(existing=false) {
     const remainder=spendable()-inputs.reduce((n,input)=>n+cents(input.value),0);
     const target=fields.querySelector('#setup-remaining');
     if(target)target.textContent=remainder<0?money(-remainder)+' over the available amount':money(remainder)+' unallocated';
+    let cumulative=0;
+    for(const input of inputs){
+      cumulative+=cents(input.value);
+      input.parentElement.querySelector('.setup-total').textContent=money(cumulative)+' planned through '+shortDate(input.dataset.checkpoint);
+    }
   };
   const incomeRows = () => [...fields.querySelectorAll('.income-entry')].map((entry,i)=>({
     source:entry.querySelector('select').value,
@@ -64,6 +69,29 @@ function openSetup(existing=false) {
   const summary = text => '<div class="panel setup-summary">'+text+'</div>';
   const choices = (label, html) => '<label>'+label+html+'</label>';
   const msg = value => {error.textContent=value;};
+  function adjustedBudgets(payday){
+    const final=shiftDay(payday,-1);
+    const marks=original.marks.filter(m=>m.date<=final).map(m=>({...m}));
+    const moved=original.marks.filter(m=>m.date>final);
+    const total=sum(moved);
+    if(payday!==original.payday){
+      const last=marks.at(-1);
+      if(last?.date===final)last.amount+=total;
+      else marks.push({name:'Final budget',date:final,amount:total});
+    }
+    return {marks,moved,total,final};
+  }
+  function dateChangePreview(){
+    if(!datePreview)return '';
+    const {moved,total,final,marks}=datePreview;
+    const note=moved.length
+      ? '<p>'+money(total)+' from '+moved.length+' later '+(moved.length===1?'budget moves':'budgets move')+' into the budget ending '+shortDate(final)+'.</p>'+
+        '<ul>'+moved.map(m=>'<li>'+esc(m.name)+' · '+shortDate(m.date)+' · '+money(m.amount)+'</li>').join('')+'</ul>'
+      : '<p>Existing spending limits stay the same. The last spending day is now '+shortDate(final)+'.</p>';
+    return '<section class="panel date-preview"><b>Review payday change</b>'+note+
+      '<p>New budget through '+shortDate(final)+': '+money(marks.at(-1)?.amount||0)+'.</p>'+
+      '<p>Expenses are not moved. Save plan to apply these dates.</p></section>';
+  }
   const renderStep = () => {
     heading.textContent=stages[step];
     form.dataset.setup='true';
@@ -82,7 +110,7 @@ function openSetup(existing=false) {
           (draft.incomes.length>1?'<button class="text" type="button" data-remove="'+i+'">Remove income '+(i+1)+'</button>':'')+'</fieldset>').join('')+
         '<button class="wide" type="button" id="add-income">＋ Add another income</button>';
     } else if(step===1){
-      body+=summary('<b>'+money(sum(draft.incomes))+'</b> total income')+
+      body+=summary('<b>'+money(sum(draft.incomes))+'</b> total income')+dateChangePreview()+
         '<p class="sub">Set aside what you want to save or invest. Till Then won’t move any money.</p>'+
         amt('savings','Set aside for savings',draft.savings)+amt('investment','Set aside for investing',draft.investment)+
         '<p id="spendable-preview" aria-live="polite"></p>';
@@ -95,7 +123,7 @@ function openSetup(existing=false) {
           '<button type="button" class="text" id="switch-pace">Switch to '+(pace==='weekly'?'daily':'weekly')+'</button></div>'+
         '<p id="setup-remaining" aria-live="polite"></p>'+
         '<div class="setup-checkpoints">'+checkpoints().map(row=>'<label>'+row.name+' · '+pretty(row.start)+(row.start===row.end?'':' to '+pretty(row.end))+
-          '<input type="number" min="0" step=".01" max="999999999" required inputmode="decimal" value="'+(row.amount/100)+'" data-checkpoint="'+row.end+'"></label>').join('')+'</div>';
+          '<input type="number" min="0" step=".01" max="999999999" required inputmode="decimal" value="'+(row.amount/100)+'" data-checkpoint="'+row.end+'"><small class="setup-total"></small></label>').join('')+'</div>';
     }
     fields.innerHTML=body;
     if(step===0){
@@ -148,8 +176,17 @@ function openSetup(existing=false) {
         return msg('These dates overlap another pay cycle.');
       const gap=cycleGap(draft.start,draft.payday,original);
       if(gap)return msg(gap);
-      if(original&&[...original.marks,...original.expenses,...(original.extras||[])].some(x=>x.date<draft.start||x.date>=draft.payday))
-        return msg('These dates would exclude an existing checkpoint, expense or extra income entry.');
+      if(original){
+        const excluded=[...original.expenses,...(original.extras||[])].filter(x=>x.date<draft.start||x.date>=draft.payday);
+        if(excluded.length)
+          return msg('These dates exclude '+excluded.length+' logged '+(excluded.length===1?'entry':'entries')+' ('+
+            [...new Set(excluded.map(x=>shortDate(x.date)))].join(', ')+'). Review those entries first; nothing was moved.');
+        if(original.marks.some(x=>x.date<draft.start))
+          return msg('The new start date would exclude a spending deadline. Review your Plan first.');
+        const adjusted=adjustedBudgets(draft.payday);
+        draft.marks=adjusted.marks;
+        datePreview=draft.payday!==original.payday?adjusted:null;
+      }
     } else if(step===1){
       draft.savings=cents(form.elements.savings.value);draft.investment=cents(form.elements.investment.value);
       if(spendable()<0)return msg('Savings and investing together can’t exceed your income.');

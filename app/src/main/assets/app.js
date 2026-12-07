@@ -82,11 +82,10 @@ function recoveryDate(p,today) {
 }
 function rolloverDetails(info) {
   const {stretch,carry,stretchSpent,available,newIncome}=info;
-  if(carry===0&&newIncome===0)return '';
   const rollover=carry>0
     ? 'Includes '+money(carry)+' carried over'
     : carry<0?money(stretch)+' for this stretch · '+money(-carry)+' over from earlier':'';
-  const headline=[rollover,newIncome?'+ '+money(newIncome)+' extra income':''].filter(Boolean).join(' · ');
+  const headline=[rollover,newIncome?'+ '+money(newIncome)+' extra income':''].filter(Boolean).join(' · ')||'How this is calculated';
   return '<details class="rollover"><summary>'+headline+'</summary><div class="rollover-math">'+
     '<span>Budget added for this stretch</span><b>'+money(stretch)+'</b>'+
     (carry!==0?'<span>'+(carry>0?'Unused from earlier':'Overspending from earlier')+'</span><b>'+(carry>0?'+':'−')+money(Math.abs(carry))+'</b>':'')+
@@ -154,21 +153,24 @@ function planBudgetRows(p,today,row){
   const last=p.marks.at(-1);
   const eligible=!!last&&last.date===finalDay&&today<=finalDay;
   const unassigned=planRemaining(p);
+  let cumulative=0;
   const marks=p.marks.map((m,i)=>{
+    cumulative+=m.amount;
     const start=i?shiftDay(p.marks[i-1].date,1):p.start;
     const days=dayCount(start,m.date);
     const current=start<=today&&today<=m.date;
     const amount=m.amount%100===0?wholeMoney(m.amount):'≈'+wholeMoney(m.amount);
     const context=dateRange(start,m.date)+' · '+days+' '+(days===1?'day':'days')+' · ≈'+wholeMoney(m.amount/days)+'/day';
-    return '<button class="list-action row planned-budget" data-action="mark-'+i+'"><span><b>'+esc(m.name)+'</b>'+
-      (current?'<span class="tag current-budget">Current</span>':'')+'<small>'+context+'</small></span><span class="budget-amount"><b class="amount">'+
-      amount+'</b><span class="budget-chevron" aria-hidden="true">›</span></span></button>';
+    return '<button class="list-action row planned-budget'+(current?' is-current':'')+'" data-action="mark-'+i+'"><span><b>'+esc(m.name)+'</b>'+
+      (current?'<span class="tag current-budget">Current</span>':'')+'<small>'+context+'</small>'+
+      '<small class="budget-total">'+money(cumulative)+' planned through '+shortDate(m.date)+'</small></span><span class="budget-amount"><span><b class="amount">'+
+      amount+'</b><small>This stretch</small></span><span class="budget-chevron" aria-hidden="true">›</span></span></button>';
   }).join('');
   const remainder=last?.date===finalDay
     ? unassigned>0?'<section class="panel unassigned"><b>'+money(unassigned)+' unassigned</b><p>This stays out of your spending budgets until you assign it.</p>'+
       (eligible?btn('Spread evenly','spread','wide'):'')+'</section>':'<p class="sub budget-assigned">All planned spending money is assigned.</p>'
     : row('Final stretch',dateRange(last?shiftDay(last.date,1):p.start,finalDay)+' · remaining budget',money(unassigned));
-  return marks+remainder;
+  return '<div class="budget-timeline">'+marks+'</div>'+remainder;
 }
 function openSpread(){
   const today=localDay(), total=planRemaining(plan);
@@ -269,7 +271,7 @@ function render(){
   const info=budget(plan,today);
   const {stretchSpent,available,left,next}=info;
   const end=closed?shiftDay(plan.payday,-1):next?.date||shiftDay(plan.payday,-1);
-  const deadline=(closed?'Cycle ended ':'Through ')+pretty(end);
+  const deadline=closed?'Cycle ended '+pretty(end):'Through '+shortDate(end);
   const days=dayCount(today,end);
   const pace=!closed&&left>0&&days>0
     ? '<p class="pace">About '+money(Math.floor(left/days))+'/day for '+days+' '+(days===1?'day':'days')+'</p>'
@@ -282,11 +284,12 @@ function render(){
       ? '<div class="home-actions">'+closedCycleAction(today)+
         '<p class="sub">Your previous plan and expenses stay saved. This balance does not move into another cycle.</p></div>'
       : '';
-    body='<h1>Your spending pace</h1><section class="hero'+(left<0?' over-budget':'')+'"><p>'+
-      (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(Math.abs(left))+'</strong><p>'+
-      deadline+'</p>'+pace+(!closed?rolloverDetails(info)+'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
+    body='<h1 class="today-title">Today</h1><section class="hero'+(left<0?' over-budget':'')+'"><p class="hero-kicker">'+
+      (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(Math.abs(left))+'</strong><p class="hero-deadline">'+
+      deadline+'</p>'+pace+(!closed?'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
       '</section>'+budgetHelp(plan,today,info,closed)+(!closed?
-        '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','wide')+'</div>':
+        '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','wide')+'</div>'+
+        '<div class="panel balance-explainer">'+rolloverDetails(info)+'</div>':
         (handoff+(left>=0?btn('Open previous plan','Plan','wide'):'')));
   }else if(tab==='Plan'){
     body='<div class="row"><h1>Your plan</h1>'+(plan.incomes?btn('Edit plan details','setup-edit','text'):btn('Edit cycle','cycle','text'))+'</div>'+
@@ -415,7 +418,7 @@ app.onclick=e=>{
   }else if(action==='split'){openSplit();return;}
   else if(action==='spread'){openSpread();return;}
   else if(action==='demo'){
-    demo=true;plan={start:localDay(-3),payday:localDay(27),funds:2000000,reserve:500000,marks:[{name:'First week',date:localDay(3),amount:100000},{name:'Mid-cycle',date:localDay(11),amount:400000}],expenses:[{name:'Lunch',date:localDay(),amount:18000},{name:'Metro recharge',date:localDay(-1),amount:20000}]};
+    demo=true;plan={start:localDay(-3),payday:localDay(27),funds:2000000,reserve:500000,marks:[{name:'First week',date:localDay(3),amount:100000},{name:'Mid-cycle',date:localDay(11),amount:400000},{name:'Final budget',date:localDay(26),amount:1000000}],expenses:[{name:'Lunch',date:localDay(),amount:18000},{name:'Metro recharge',date:localDay(-1),amount:20000}]};
   }else{
     const [kind,n]=action.split('-');
     if(kind==='select'){index=Number(n);plan=cycles[index];}
