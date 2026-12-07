@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Till Then</title><link rel="stylesheet" href="style.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><small>Payday planner</small></header><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button></footer></main>
+<dialog id="welcome-intro" aria-label="Welcome to Till Then">
+  <div class="intro-frame">
+    <video id="intro-video" playsinline muted preload="none" poster="intro-poster.jpg" aria-label="Till Then intro: How much can you spend till payday? See one amount and one date."></video>
+    <div id="intro-static" class="intro-static" hidden><b>Till Then</b><p>How much can you spend till payday?</p><p>See one amount and one date.</p></div>
+  </div>
+  <div class="intro-controls"><button type="button" id="play-intro">Pause</button><button type="button" id="leave-intro">Skip intro</button></div>
+</dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script></body></html>
