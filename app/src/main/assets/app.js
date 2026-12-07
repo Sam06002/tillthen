@@ -16,6 +16,12 @@ const localDay = (offset=0) => {
   const d = new Date(); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
 };
+const activeCycleIndex = (day=localDay()) => cycles.findIndex(c=>c.start<=day&&day<c.payday);
+const landingCycleIndex = (day=localDay()) => {
+  const active=activeCycleIndex(day);
+  if(active>=0)return active;
+  return cycles.reduce((latest,c,i)=>latest<0||c.payday>cycles[latest].payday?i:latest,-1);
+};
 const shiftDay = (date,offset) => {
   const d = new Date(date+'T12:00:00');
   d.setDate(d.getDate()+offset);
@@ -231,12 +237,19 @@ function render(){
   const row=(a,b,c)=>'<div class="row item"><span><b>'+a+'</b><small>'+b+'</small></span><b class="amount">'+c+'</b></div>';
   let body='';
   if(tab==='Today'){
+    const current=closed&&!demo?activeCycleIndex(today):-1;
+    const handoff=closed&&!demo
+      ? '<div class="home-actions">'+(current>=0
+          ? btn('Switch to current cycle','current-cycle','primary wide')
+          : btn('Start next pay cycle','new','primary wide')+
+            '<p class="sub">Start with the money you’ve received. Your previous plan and expenses stay saved.</p>')+'</div>'
+      : '';
     body='<h1>Your spending pace</h1><section class="hero'+(left<0?' over-budget':'')+'"><p>'+
       (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(Math.abs(left))+'</strong><p>'+
       deadline+'</p>'+pace+(!closed?rolloverDetails(info)+'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
       '</section>'+budgetHelp(plan,today,info,closed)+(!closed?
         '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','wide')+'</div>':
-        (left>=0?btn('Open plan','Plan','wide'):''));
+        (handoff+(left>=0?btn('Open previous plan','Plan','wide'):'')));
   }else if(tab==='Plan'){
     body='<div class="row"><h1>Your plan</h1>'+(plan.incomes?btn('Edit plan details','setup-edit','text'):btn('Edit cycle','cycle','text'))+'</div>'+
       '<section class="panel plan-pool"><p>To spend this cycle</p><strong>'+money(plan.funds+info.extras-plan.reserve)+'</strong><p>'+
@@ -350,7 +363,10 @@ app.onclick=e=>{
   const action=e.target.closest('button')?.dataset.action;if(!action)return;
   if(['Today','Plan','Activity'].includes(action))tab=action;
   else if(action==='new'||action==='setup-edit'){openSetup(action==='setup-edit');return;}
-  else if(action==='split'){openSplit();return;}
+  else if(action==='current-cycle'){
+    const current=activeCycleIndex();
+    if(current>=0){index=current;plan=cycles[index];tab='Today';}
+  }else if(action==='split'){openSplit();return;}
   else if(action==='spread'){openSpread();return;}
   else if(action==='demo'){
     demo=true;plan={start:localDay(-3),payday:localDay(27),funds:2000000,reserve:500000,marks:[{name:'First week',date:localDay(3),amount:100000},{name:'Mid-cycle',date:localDay(11),amount:400000}],expenses:[{name:'Lunch',date:localDay(),amount:18000},{name:'Metro recharge',date:localDay(-1),amount:20000}]};
@@ -363,6 +379,7 @@ app.onclick=e=>{
   }render();
 };
 cycles=cycles.map(p=>ensureFinalBudget(p));
+index=landingCycleIndex();
 plan=cycles[index];
 render();
 window.addEventListener('focus',render);
