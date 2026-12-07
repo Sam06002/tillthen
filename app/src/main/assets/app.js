@@ -2,15 +2,32 @@
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet');
 const form = document.querySelector('#form');
 const key = 'tillthen.cycles.v2';
-const saved = localStorage.getItem(key);
-let cycles = saved ? JSON.parse(saved) : JSON.parse(localStorage.getItem('finco.cycles.v1') || '[]').map(p=>{
-  let previous = 0;
-  return {...p, marks: p.marks.map(m=>{
-    const amount = m.amount - previous;
-    previous = m.amount;
-    return {...m, amount};
-  })};
-});
+const validDate = d => typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+  !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+const validMoney = n => Number.isSafeInteger(n)&&n>=0;
+const validEntries = a => Array.isArray(a)&&a.every(x=>x&&validDate(x.date)&&validMoney(x.amount));
+function readCycles(){
+  const saved=localStorage.getItem(key);
+  const raw=saved ?? localStorage.getItem('finco.cycles.v1') ?? '[]';
+  const data=JSON.parse(raw);
+  if(!Array.isArray(data)||data.some(p=>!p||!validDate(p.start)||!validDate(p.payday)||p.start>=p.payday||
+    !validMoney(p.funds)||!validMoney(p.reserve)||!validEntries(p.marks)||!validEntries(p.expenses)||
+    (p.extras!=null&&!validEntries(p.extras))||
+    (p.incomes!=null&&(!validEntries(p.incomes)||!validMoney(p.savings)||!validMoney(p.investment)))))
+    throw new Error('Invalid budget data');
+  if(saved!==null)return data;
+  return data.map(p=>{
+    let previous=0;
+    return {...p,marks:p.marks.map(m=>{
+      const amount=m.amount-previous;
+      if(!validMoney(amount))throw new Error('Invalid legacy budget amounts');
+      previous=m.amount;
+      return {...m,amount};
+    })};
+  });
+}
+let cycles=[], storageIssue=false;
+try{cycles=readCycles();}catch{storageIssue=true;}
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
 const localDay = (offset=0) => {
   const d = new Date(); d.setDate(d.getDate() + offset);
@@ -99,7 +116,26 @@ function budgetHelp(p,today,info,closed){
   return '<section class="panel budget-help" aria-label="Budget update">'+(message?'<p>'+message+'</p>':'')+
     '<div class="budget-actions">'+btn('Review expenses','Activity','text')+btn('Review plan','Plan','text')+'</div></section>';
 }
-function persist(){if(!demo)localStorage.setItem(key,JSON.stringify(cycles));}
+function persist(){if(!demo&&!storageIssue)localStorage.setItem(key,JSON.stringify(cycles));}
+function cycleGap(start,payday,original=null){
+  const others=cycles.filter(c=>c!==original);
+  const before=others.filter(c=>c.payday<=start).reduce((last,c)=>!last||c.payday>last.payday?c:last,null);
+  const after=others.filter(c=>c.start>=payday).reduce((first,c)=>!first||c.start<first.start?c:first,null);
+  if(before&&before.payday!==start&&start!==original?.start)
+    return 'Start on '+pretty(before.payday)+' so no spending dates are skipped.';
+  if(after&&after.start!==payday&&payday!==original?.payday)
+    return 'Set the next payday to '+pretty(after.start)+' so no spending dates are skipped.';
+  return '';
+}
+function closingBalance(p){
+  const left=budget(p,p.payday).left;
+  return left<0?money(-left)+' over budget':left>0?money(left)+' left to spend':'Nothing left to spend';
+}
+function closedCycleAction(day){
+  return activeCycleIndex(day)>=0
+    ? btn('Switch to current cycle','current-cycle','primary wide')
+    : btn('Start next pay cycle','new','primary wide');
+}
 const wholeMoney = n => money(Math.round(n/100)*100);
 const planRemaining = p => p.funds-p.reserve-p.marks.reduce((sum,m)=>sum+m.amount,0);
 function ensureFinalBudget(p,amount=planRemaining(p)){
@@ -220,6 +256,11 @@ function openSplit(){
   sheet.showModal();
 }
 function render(){
+  if(storageIssue){
+    app.innerHTML='<section class="empty" role="status"><h1>Couldn’t open your saved budget</h1>'+
+      '<p>Your data hasn’t been erased. Close and reopen Till Then, or tap Try again. If it still won’t open, don’t clear app data or uninstall.</p></section>'+
+      btn('Try again','retry-storage','primary wide');return;
+  }
   if(!plan){
     app.innerHTML='<section class="empty"><h1>Make it to payday.</h1><p>Choose what to keep, then set spending limits for the dates that matter to you.</p></section>'+btn('Continue on this device','new','primary wide')+'<p class="sub">No account needed. Your plan stays on this device.</p>'+btn('Explore a sample plan','demo','wide');return;
   }
@@ -237,12 +278,9 @@ function render(){
   const row=(a,b,c)=>'<div class="row item"><span><b>'+a+'</b><small>'+b+'</small></span><b class="amount">'+c+'</b></div>';
   let body='';
   if(tab==='Today'){
-    const current=closed&&!demo?activeCycleIndex(today):-1;
     const handoff=closed&&!demo
-      ? '<div class="home-actions">'+(current>=0
-          ? btn('Switch to current cycle','current-cycle','primary wide')
-          : btn('Start next pay cycle','new','primary wide')+
-            '<p class="sub">Start with the money you’ve received. Your previous plan and expenses stay saved.</p>')+'</div>'
+      ? '<div class="home-actions">'+closedCycleAction(today)+
+        '<p class="sub">Your previous plan and expenses stay saved. This balance does not move into another cycle.</p></div>'
       : '';
     body='<h1>Your spending pace</h1><section class="hero'+(left<0?' over-budget':'')+'"><p>'+
       (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(Math.abs(left))+'</strong><p>'+
@@ -256,7 +294,7 @@ function render(){
       money(plan.funds+info.extras)+' '+(plan.incomes||info.extras?'income':'starting funds')+' · '+money(plan.reserve)+' set aside</p>'+
       (info.extras?'<p>'+money(info.extras)+' of this is extra income, already available from the date received.</p>':'')+
       '<div class="plan-dates"><span>Starts <b>'+pretty(plan.start)+'</b></span><span>Payday <b>'+pretty(plan.payday)+'</b></span></div></section>'+
-      '<section aria-label="Extra income"><div class="row plan-heading"><h2>Extra income</h2>'+btn('＋ Add extra income','extra')+'</div>'+
+      '<section aria-label="Extra income"><div class="row plan-heading"><h2>Extra income</h2>'+(!closed?btn('＋ Add extra income','extra'):'')+'</div>'+
       '<p class="sub">Log money from family, side work, or other one-off income.</p>'+
       (plan.extras||[]).map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(x=>
         '<button class="list-action row" data-action="extra-'+x.i+'"><span><b>'+esc(x.source)+'</b><small>'+pretty(x.date)+(x.note?' · '+esc(x.note):'')+'</small></span><b class="amount">+'+money(x.amount)+'</b></button>').join('')+'</section>'+
@@ -269,7 +307,7 @@ function render(){
     }
     if(!demo){body+=btn('Start another pay cycle','new','wide');if(cycles.length>1)body+='<h2>Pay cycles</h2>'+cycles.map((p,i)=>btn(pretty(p.start)+(i===index?' · Selected':''),'select-'+i,'wide')).join('');}
   }else{
-    body='<h1>Activity</h1>'+btn('＋ Log an expense','expense','primary wide')+(plan.expenses.length?plan.expenses.map((e,i)=>({...e,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(e=>'<button class="list-action row" data-action="expense-'+e.i+'"><span><b>'+esc(e.name)+'</b><br>'+pretty(e.date)+'</span><b>'+money(e.amount)+'</b></button>').join(''):'<p>Your expenses will appear here.</p>');
+    body='<h1>Activity</h1>'+(closed&&!demo?closedCycleAction(today):btn('＋ Log an expense','expense','primary wide'))+(plan.expenses.length?plan.expenses.map((e,i)=>({...e,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(e=>'<button class="list-action row" data-action="expense-'+e.i+'"><span><b>'+esc(e.name)+'</b><br>'+pretty(e.date)+'</span><b>'+money(e.amount)+'</b></button>').join(''):'<p>Your expenses will appear here.</p>');
   }
   app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample plan</span>'+btn('Create my plan','new','text')+'</div>':'')+'<nav>'+['Today','Plan','Activity'].map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
 }
@@ -279,6 +317,7 @@ function field(name,label,type,value='',attrs='',required=true){
 const amt=(n,l,v)=>field(n,l+' (₹)','number',v==null?'':v/100,'inputmode="decimal" min="0" max="999999999" step=".01"');
 function editExtra(i){
   const entry=(plan.extras||[])[i];
+  if(!entry&&localDay()>=plan.payday){render();return;}
   const defaultDate=[localDay(),shiftDay(plan.payday,-1)].sort()[0];
   const sources=['Family / home','Side hustle','Other'];
   const error=document.querySelector('#error');
@@ -299,6 +338,9 @@ function editExtra(i){
   form.onsubmit=event=>{
     event.preventDefault();
     const d=Object.fromEntries(new FormData(form)),amount=Math.round(Number(d.amount)*100);
+    if(!entry&&localDay()>=plan.payday){
+      error.textContent='This cycle has ended. Add new income in the current cycle.';return;
+    }
     if(!Number.isSafeInteger(amount)||amount<=0||d.date<plan.start||d.date>defaultDate||!sources.includes(d.source)){
       error.textContent='Enter a positive amount and a received date within this cycle, no later than today.';
       return;
@@ -315,10 +357,11 @@ function edit(kind,i){
   let fields='',title='',item;
   if(kind==='mark'||kind==='expense'){
     const mark=kind==='mark';item=(mark?plan.marks:plan.expenses)[i];
+    if(!mark&&!item&&localDay()>=plan.payday){render();return;}
     title=(item?'Edit ': 'Add ')+(mark?'milestone':'expense');
     fields=mark
       ? field('name','Milestone name','text',item?.name||'','maxlength="60"')+field('date','Stretch ends on','date',item?.date||plan.start)+amt('amount','Budget for this stretch',item?.amount)
-      : amt('amount','Amount',item?.amount)+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||[localDay(),shiftDay(plan.payday,-1)].sort()[0]);
+      : amt('amount','Amount',item?.amount)+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||localDay(),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"');
   }else{
     item=kind==='cycle'?plan:null;title=item?'Edit pay cycle':'New pay cycle';
     fields=field('start','Cycle starts','date',item?.start||localDay())+field('payday','Next payday','date',item?.payday||localDay(30))+amt('funds','Money available at start',item?.funds)+amt('reserve','Amount to save',item?.reserve??0);
@@ -338,6 +381,7 @@ function edit(kind,i){
     const p=kind==='new'?{marks:[],expenses:[]}:JSON.parse(JSON.stringify(plan));
     if(kind==='mark'||kind==='expense'){
       const list=kind==='mark'?p.marks:p.expenses, entry={name:d.name.trim(),date:d.date,amount:Math.round(Number(d.amount)*100)};
+      if(kind==='expense'&&!item&&localDay()>=plan.payday){err.textContent='This cycle has ended. Log new expenses in the current cycle.';return;}
       if(kind==='expense'&&(!entry.amount||entry.date>localDay())){err.textContent='Use a positive expense amount dated today or earlier.';return;}
       if(kind==='mark'&&!entry.name){err.textContent='Enter a milestone name.';return;}
       if(!entry.name)entry.name='Expense';
@@ -351,6 +395,7 @@ function edit(kind,i){
     else if(p.marks.some((m,j)=>j>0&&m.date===p.marks[j-1].date))message='Use a different end date for each stretch.';
     else if(p.marks.reduce((sum,m)=>sum+m.amount,0)>p.funds-p.reserve)message='Stretch budgets together can’t exceed spending money after savings.';
     else if((!demo||kind==='new')&&cycles.some((c,j)=>(kind==='new'||j!==index)&&p.start<c.payday&&c.start<p.payday))message='These dates overlap another pay cycle.';
+    if(!message&&kind==='cycle'&&!demo)message=cycleGap(p.start,p.payday,plan);
     if(message){err.textContent=message;return;}
     if(kind==='new'){demo=false;index=cycles.length;tab='Plan';}
     plan=ensureFinalBudget(p,0);if(!demo)cycles[index]=plan;persist();sheet.close();render();
@@ -361,6 +406,7 @@ function edit(kind,i){
 document.querySelector('#cancel').onclick=()=>sheet.close();
 app.onclick=e=>{
   const action=e.target.closest('button')?.dataset.action;if(!action)return;
+  if(storageIssue){if(action==='retry-storage')location.reload();return;}
   if(['Today','Plan','Activity'].includes(action))tab=action;
   else if(action==='new'||action==='setup-edit'){openSetup(action==='setup-edit');return;}
   else if(action==='current-cycle'){

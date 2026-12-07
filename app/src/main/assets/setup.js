@@ -3,10 +3,16 @@
 // Setup reuses the existing sheet. All changes stay in a draft until Save.
 function openSetup(existing=false) {
   const original = existing ? plan : null;
+  const today=localDay();
+  const last=cycles.reduce((latest,c)=>!latest||c.payday>latest.payday?c:latest,null);
+  const followsClosedCycle=!existing&&last&&last.payday<=today;
+  const start=followsClosedCycle?last.payday:today;
+  const length=followsClosedCycle?Math.min(366,dayCount(last.start,shiftDay(last.payday,-1))):30;
+  const nextPayday=shiftDay(start,length);
   const draft = original
     ? {start:original.start,payday:original.payday,incomes:original.incomes.map(x=>({...x})),
        savings:original.savings,investment:original.investment,marks:original.marks.map(x=>({...x}))}
-    : {start:localDay(),payday:localDay(30),incomes:[{source:'Salary',date:localDay(),amount:null,note:''}],
+    : {start,payday:nextPayday>today?nextPayday:shiftDay(today,1),incomes:[{source:'Salary',date:today,amount:null,note:''}],
        savings:0,investment:0,marks:[]};
   const stages=['Add your income','Set money aside','Plan your spending dates'];
   const heading=document.querySelector('#title'), fields=document.querySelector('#fields');
@@ -67,6 +73,7 @@ function openSetup(existing=false) {
     let body='<p class="sub setup-step">Step '+(step+1)+' of '+(existing?2:3)+'</p>';
     if(step===0){
       body+='<p class="sub">Add money you’ve received for this pay cycle. You can add other income here later.</p>'+
+        (followsClosedCycle?'<p class="sub">Starts on your previous payday. Use the actual date you received your new income.</p>':'')+
         field('start','Cycle starts','date',draft.start)+field('payday','Next payday','date',draft.payday)+
         draft.incomes.map((x,i)=>'<fieldset class="income-entry"><legend>Income '+(i+1)+'</legend>'+
           choices('Income source','<select name="source-'+i+'"><option'+(x.source==='Salary'?' selected':'')+'>Salary</option><option'+(x.source==='Other income'?' selected':'')+'>Other income</option></select>')+
@@ -80,8 +87,10 @@ function openSetup(existing=false) {
         amt('savings','Set aside for savings',draft.savings)+amt('investment','Set aside for investing',draft.investment)+
         '<p id="spendable-preview" aria-live="polite"></p>';
     } else {
-      body+=summary('<b>'+money(spendable())+'</b> to split across checkpoints')+
-        '<p class="sub">Anything you don’t spend carries into your next stretch. If you go over, the extra comes out of the next one.</p>'+
+      const previous=cycles.find(c=>c.payday===draft.start);
+      body+=summary('<b>'+money(spendable())+'</b> to split across spending dates')+
+        (previous?'<p class="sub">Previous cycle: '+closingBalance(previous)+'. Not included in this plan.</p>':'')+
+        '<p class="sub">Within this pay cycle, anything left carries into the next stretch. If you go over, it reduces the next stretch. Nothing carries across payday.</p>'+
         '<div class="row setup-preset"><b>'+(pace==='weekly'?'Suggested weekly dates':'Suggested daily dates')+'</b>'+
           '<button type="button" class="text" id="switch-pace">Switch to '+(pace==='weekly'?'daily':'weekly')+'</button></div>'+
         '<p id="setup-remaining" aria-live="polite"></p>'+
@@ -137,6 +146,8 @@ function openSetup(existing=false) {
         return msg('Each income needs a positive amount and a received date within this cycle, no later than today.');
       if(cycles.some((c,i)=>(!existing||i!==index)&&draft.start<c.payday&&c.start<draft.payday))
         return msg('These dates overlap another pay cycle.');
+      const gap=cycleGap(draft.start,draft.payday,original);
+      if(gap)return msg(gap);
       if(original&&[...original.marks,...original.expenses,...(original.extras||[])].some(x=>x.date<draft.start||x.date>=draft.payday))
         return msg('These dates would exclude an existing checkpoint, expense or extra income entry.');
     } else if(step===1){

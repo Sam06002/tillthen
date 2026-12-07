@@ -56,6 +56,6 @@
     if(first)document.querySelector('#app button')?.focus();else replay.focus();
   });
   try{
-    if(!localStorage.getItem(key)&&!cycles.length)open(true);
+    if(!storageIssue&&!localStorage.getItem(key)&&!cycles.length)open(true);
   }catch{}
 })();
