@@ -44,6 +44,13 @@ const shiftDay = (date,offset) => {
   d.setDate(d.getDate()+offset);
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 };
+const monthlyPayday = (start,anchor,months=1) => {
+  const d=new Date(start+'T12:00:00Z');
+  d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);
+  const last=new Date(d);last.setUTCMonth(last.getUTCMonth()+1,0);
+  d.setUTCDate(Math.min(anchor,last.getUTCDate()));
+  return d.toISOString().slice(0,10);
+};
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const money = n => '₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -295,6 +302,8 @@ function render(){
     body='<div class="row"><h1>Your plan</h1>'+(plan.incomes?btn('Edit plan details','setup-edit','text'):btn('Edit cycle','cycle','text'))+'</div>'+
       '<section class="panel plan-pool"><p>To spend this cycle</p><strong>'+money(plan.funds+info.extras-plan.reserve)+'</strong><p>'+
       money(plan.funds+info.extras)+' '+(plan.incomes||info.extras?'income':'starting funds')+' · '+money(plan.reserve)+' set aside</p>'+
+      (plan.schedule==='monthly'?'<p>Monthly payday · day '+Number(plan.paydayAnchor)+'</p>':
+        plan.schedule==='four-weeks'?'<p>Payday every four weeks</p>':'')+
       (info.extras?'<p>'+money(info.extras)+' of this is extra income, already available from the date received.</p>':'')+
       '<div class="plan-dates"><span>Starts <b>'+pretty(plan.start)+'</b></span><span>Payday <b>'+pretty(plan.payday)+'</b></span></div></section>'+
       '<section aria-label="Extra income"><div class="row plan-heading"><h2>Extra income</h2>'+(!closed?btn('＋ Add extra income','extra'):'')+'</div>'+
@@ -310,7 +319,10 @@ function render(){
     }
     if(!demo){body+=btn('Start another pay cycle','new','wide');if(cycles.length>1)body+='<h2>Pay cycles</h2>'+cycles.map((p,i)=>btn(pretty(p.start)+(i===index?' · Selected':''),'select-'+i,'wide')).join('');}
   }else{
-    body='<h1>Activity</h1>'+(closed&&!demo?closedCycleAction(today):btn('＋ Log an expense','expense','primary wide'))+(plan.expenses.length?plan.expenses.map((e,i)=>({...e,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(e=>'<button class="list-action row" data-action="expense-'+e.i+'"><span><b>'+esc(e.name)+'</b><br>'+pretty(e.date)+'</span><b>'+money(e.amount)+'</b></button>').join(''):'<p>Your expenses will appear here.</p>');
+    body='<h1>Activity</h1>'+(closed&&!demo
+      ?closedCycleAction(today)+btn('Log a missed expense','missed','wide')+
+        '<p class="sub">Choose the date you paid, through '+shortDate(shiftDay(plan.payday,-1))+'.</p>'
+      :btn('＋ Log an expense','expense','primary wide'))+(plan.expenses.length?plan.expenses.map((e,i)=>({...e,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(e=>'<button class="list-action row" data-action="expense-'+e.i+'"><span><b>'+esc(e.name)+'</b><br>'+pretty(e.date)+'</span><b>'+money(e.amount)+'</b></button>').join(''):'<p>Your expenses will appear here.</p>');
   }
   app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample plan</span>'+btn('Create my plan','new','text')+'</div>':'')+'<nav>'+['Today','Plan','Activity'].map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
 }
@@ -357,14 +369,16 @@ function editExtra(i){
   form.elements.amount.focus();
 }
 function edit(kind,i){
+  const missed=kind==='missed';
+  if(missed)kind='expense';
   let fields='',title='',item;
   if(kind==='mark'||kind==='expense'){
     const mark=kind==='mark';item=(mark?plan.marks:plan.expenses)[i];
-    if(!mark&&!item&&localDay()>=plan.payday){render();return;}
-    title=(item?'Edit ': 'Add ')+(mark?'milestone':'expense');
+    if(!mark&&!item&&(missed!==(localDay()>=plan.payday))){render();return;}
+    title=missed?'Log a missed expense':(item?'Edit ': 'Add ')+(mark?'milestone':'expense');
     fields=mark
       ? field('name','Milestone name','text',item?.name||'','maxlength="60"')+field('date','Stretch ends on','date',item?.date||plan.start)+amt('amount','Budget for this stretch',item?.amount)
-      : amt('amount','Amount',item?.amount)+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||localDay(),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"');
+      : amt('amount','Amount',item?.amount)+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||(missed?'':localDay()),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"');
   }else{
     item=kind==='cycle'?plan:null;title=item?'Edit pay cycle':'New pay cycle';
     fields=field('start','Cycle starts','date',item?.start||localDay())+field('payday','Next payday','date',item?.payday||localDay(30))+amt('funds','Money available at start',item?.funds)+amt('reserve','Amount to save',item?.reserve??0);
@@ -384,8 +398,10 @@ function edit(kind,i){
     const p=kind==='new'?{marks:[],expenses:[]}:JSON.parse(JSON.stringify(plan));
     if(kind==='mark'||kind==='expense'){
       const list=kind==='mark'?p.marks:p.expenses, entry={name:d.name.trim(),date:d.date,amount:Math.round(Number(d.amount)*100)};
-      if(kind==='expense'&&!item&&localDay()>=plan.payday){err.textContent='This cycle has ended. Log new expenses in the current cycle.';return;}
-      if(kind==='expense'&&(!entry.amount||entry.date>localDay())){err.textContent='Use a positive expense amount dated today or earlier.';return;}
+      if(kind==='expense'&&!item&&!missed&&localDay()>=plan.payday){err.textContent='This cycle has ended. To add a past expense, choose Log a missed expense in Activity.';return;}
+      if(kind==='expense'&&(!Number.isSafeInteger(entry.amount)||entry.amount<=0||!validDate(entry.date)||entry.date>localDay())){
+        err.textContent='Enter a positive amount and the date you paid.';return;
+      }
       if(kind==='mark'&&!entry.name){err.textContent='Enter a milestone name.';return;}
       if(!entry.name)entry.name='Expense';
       if(i==null)list.push(entry);else list[i]=entry;
