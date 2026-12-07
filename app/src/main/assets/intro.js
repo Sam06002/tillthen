@@ -7,20 +7,20 @@
   const toggle=document.querySelector('#intro-toggle'), state=document.querySelector('#intro-state');
   const scene=document.querySelector('#intro-scene');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const example=(amount,date,detail)=>'<div class="intro-example"><p>LEFT TO SPEND</p><b class="intro-amount">'+amount+'</b><p>'+date+'</p></div><p>'+detail+'</p>';
+  const example=(label,amount,date,detail)=>'<div class="intro-example"><p>'+label+'</p><b class="intro-amount">'+amount+'</b>'+(date?'<p>'+date+'</p>':'')+'</div><p>'+detail+'</p>';
   const scenes=[
-    '<p>7th → 15th</p><b>How much can I spend till payday?</b>',
-    example('₹1,000','Through the 7th','Your starting budget'),
-    example('₹200','Through the 7th','After an ₹800 expense'),
-    example('₹4,200','Through the 15th','₹4,000 next budget + ₹200 carried over'),
-    '<b>Till Then</b><p>One amount. One date.</p>'+example('₹4,200','Through the 15th','Includes ₹200 carried over.'),
+    example('PAYDAY','₹50,000','Salary received','Start with what came in.'),
+    example('SET ASIDE','₹10,000','Save or invest','You decide where it goes. Till Then doesn’t move money.'),
+    example('LEFT TO PLAN','₹40,000','Until your next payday','This is what you can budget for the cycle.'),
+    example('WEEKLY PLAN','₹10,000','Per week × 4 weeks','Or plan the full ₹40,000 until payday.'),
+    '<b>Till Then</b><p>Set some aside. Make the rest last.</p>'+example('YOUR FIRST WEEK','₹10,000','Through the 7th','Example for a four-week cycle.'),
   ];
   let first=false, request=0, frame=-1, complete=false;
   function draw(i){if(frame!==i){frame=i;scene.innerHTML=scenes[i];}}
   function sync(){
     const t=media.currentTime;
-    draw(t<3?0:t<4.45?1:t<6?2:t<9?3:4);
-    if(!complete&&t>=9&&first)create.hidden=false;
+    draw(t<3.4?0:t<7.4?1:t<11.4?2:t<14.7?3:4);
+    if(!complete&&t>=14.7&&first)create.hidden=false;
   }
   function controls(paused){
     const label=complete?'Replay intro':paused?'Play intro':'Pause intro';
@@ -29,6 +29,9 @@
   }
   function finish(fallback=false){
     complete=true;draw(4);create.hidden=!first;
+    if(fallback)scene.innerHTML='<b>Your payday plan</b><p>₹50,000 salary received</p><p>− ₹10,000 to save or invest</p>'+
+      example('LEFT TO PLAN','₹40,000','Until your next payday','In a four-week cycle, that’s ₹10,000 a week.');
+
     dismiss.textContent=first?'Continue to app':'Back to app';
     play.hidden=fallback;toggle.hidden=fallback;controls(true);
   }

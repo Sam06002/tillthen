@@ -6,7 +6,7 @@ const fs=require('node:fs');
  try{
   const page=await browser.newPage();
   const output=await page.evaluate(async()=>{
-   const w=1080,h=1920,duration=12;
+   const w=1080,h=1920,duration=18;
    const canvas=document.createElement('canvas');
    canvas.width=w;canvas.height=h;document.body.append(canvas);
    const c=canvas.getContext('2d',{alpha:false});
@@ -30,12 +30,13 @@ const fs=require('node:fs');
     }
     const baseY=1510;
     line(270,baseY,810,baseY,'#6c8b6488',3);
-    const fill=t<6 ? 135*Math.min(t/3,1) : 135+405*Math.min((t-6)/3,1);
+    const scene=[3.4,7.4,11.4,14.7,duration+1].findIndex(end=>t<end);
+    const fill=540*Math.min(t/14.7,1);
     line(270,baseY,270+fill,baseY,'#dceba5',3);
-    [270,540,810].forEach(p=>dot(p,baseY,7,p<=270+fill?'#dceba5':'#708f69'));
-    for(let i=0;i<4;i++){
-     c.beginPath();c.roundRect(460+i*48,1710,28,5,3);
-     c.fillStyle=i===Math.min(3,Math.floor(t/3))?'#dceba5':'#708f6977';c.fill();
+    [270,405,540,675,810].forEach(p=>dot(p,baseY,7,p<=270+fill?'#dceba5':'#708f69'));
+    for(let i=0;i<5;i++){
+     c.beginPath();c.roundRect(436+i*48,1710,28,5,3);
+     c.fillStyle=i===scene?'#dceba5':'#708f6977';c.fill();
     }
    }
    render(0);const poster=canvas.toDataURL('image/jpeg',.92).split(',')[1];
@@ -65,6 +66,6 @@ const fs=require('node:fs');
   const dir='app/src/main/assets';
   fs.writeFileSync(dir+'/intro-poster.jpg',Buffer.from(output.poster,'base64'));
   fs.writeFileSync(dir+'/intro.webm',Buffer.from(output.video,'base64'));
-  console.log('Rendered silent 1080 × 1920 intro at 30 fps target for 12 seconds.');
+  console.log('Rendered silent 1080 × 1920 intro at 30 fps target for up to 18 seconds.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

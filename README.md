@@ -12,7 +12,7 @@
 
 ---
 
-The first-launch intro uses a 12-second animation with tappable playback, Skip, and a reduced-motion alternative.
+The first-launch intro uses a short payday walkthrough with tappable playback, Skip, and a reduced-motion alternative. It uses an example of ₹50,000 received, ₹10,000 set aside, and ₹40,000 left to plan.
 
 ## One balance. One deadline.
 
