@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Till Then</title><link rel="stylesheet" href="style.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><small>Payday planner</small></header><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button></footer></main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Till Then</title><link rel="stylesheet" href="style.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><small>Payday planner</small></header><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button><button type="button" class="text" id="export-budget">Export backup</button>
+<button type="button" class="text" id="import-budget">Restore backup</button><p id="backup-notice" role="status"></p></footer></main>
 <dialog id="welcome-intro" aria-label="Welcome to Till Then">
   <div class="intro-frame">
     <video id="intro-video" playsinline muted preload="none" poster="intro-poster.jpg" aria-hidden="true"></video>
@@ -15,4 +16,6 @@
     <button type="button" id="leave-intro">Skip intro</button>
     <button type="button" id="intro-create" hidden>Create my plan</button>
   </div>
-</dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script></body></html>
+</dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file">
+<dialog id="backup-dialog"><form id="backup-form"><h2 id="backup-title"></h2><div id="backup-fields"></div><p id="backup-status" role="status"></p><div class="buttons"><button type="button" id="backup-close">Cancel</button><button id="backup-submit" class="primary">Continue</button></div></form></dialog>
+<script src="backup.js"></script><script src="core.js"></script><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script><script src="backup-ui.js"></script></body></html>

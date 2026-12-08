@@ -1,7 +1,8 @@
 'use strict';
 
 // Setup reuses the existing sheet. All changes stay in a draft until Save.
-function openSetup(existing=false) {
+const setupDraftKey='tillthen.setup.draft';
+function openSetup(existing=false, resumed=null) {
   const original = existing ? plan : null;
   const today=localDay();
   const last=cycles.reduce((latest,c)=>!latest||c.payday>latest.payday?c:latest,null);
@@ -29,14 +30,25 @@ function openSetup(existing=false) {
     : {start,payday:nextPayday>today?nextPayday:shiftDay(today,1),incomes:[{source:'Salary',date:today,amount:null,note:''}],
        savings:followsClosedCycle?(last.savings??last.reserve):0,
        investment:followsClosedCycle?(last.investment??0):0,marks:[],schedule,paydayAnchor};
+  const previousLeftover=followsClosedCycle?Math.max(0,last.funds-last.reserve+extraThrough(last,last.payday)-budget(last,last.payday).spent):0;
+  draft.openingLeftover=original?.openingLeftover||0;
   const stages=['Add your income','Set money aside','Plan your spending dates'];
   const heading=document.querySelector('#title'), fields=document.querySelector('#fields');
   const error=document.querySelector('#error'), submit=form.querySelector('.primary');
   const cancel=document.querySelector('#cancel');
   let step=0, pace='weekly', given={}, lastSplit, datePreview=null;
+  if(resumed){
+    Object.assign(draft,resumed.draft);
+    ({step,pace,given,lastSplit,datePreview}=resumed);
+  }
+  function remember(){
+    const values=Array.from(fields.querySelectorAll('input,select')).map(x=>x.value);
+    const snapshot={existing,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values};
+    try{localStorage.setItem(setupDraftKey,JSON.stringify(snapshot));}catch{}
+  }
   const cents = value => Math.round(Number(value)*100);
   const sum = rows => rows.reduce((n,x)=>n+x.amount,0);
-  const spendable = () => sum(draft.incomes)-draft.savings-draft.investment;
+  const spendable = () => sum(draft.incomes)+draft.openingLeftover-draft.savings-draft.investment;
   const checkpoints = () => {
     const rows=[], size=pace==='daily'?1:7;
     for(let start=draft.start;start<draft.payday;start=shiftDay(start,size)){
@@ -140,15 +152,21 @@ function openSetup(existing=false) {
     } else {
       const previous=cycles.find(c=>c.payday===draft.start);
       body+=summary('<b>'+money(spendable())+'</b> to split across spending dates')+
-        (previous?'<p class="sub">Previous cycle: '+closingBalance(previous)+'. Not included in this plan.</p>':'')+
-        '<p class="sub">Within this pay cycle, anything left carries into the next stretch. If you go over, it reduces the next stretch. Nothing carries across payday.</p>'+
+        (previous?'<p class="sub">Previous cycle: '+closingBalance(previous)+'.</p>':'')+
+        '<p class="sub">Within this pay cycle, anything left carries into the next stretch. If you go over, it reduces the next stretch. The next cycle starts with its own opening amounts.</p>'+
         '<div class="row setup-preset"><b>'+(pace==='weekly'?'Suggested weekly dates':'Suggested daily dates')+'</b>'+
           '<button type="button" class="text" id="switch-pace">Switch to '+(pace==='weekly'?'daily':'weekly')+'</button></div>'+
         '<p id="setup-remaining" aria-live="polite"></p>'+
         '<div class="setup-checkpoints">'+checkpoints().map(row=>'<label>'+row.name+' · '+pretty(row.start)+(row.start===row.end?'':' to '+pretty(row.end))+
           '<input type="number" min="0" step=".01" max="999999999" required inputmode="decimal" value="'+(row.amount/100)+'" data-checkpoint="'+row.end+'"><small class="setup-total"></small></label>').join('')+'</div>';
     }
+    if(step===0&&previousLeftover>0){
+      body+='<button type="button" id="opening-leftover">'+(draft.openingLeftover?'Remove':'Add')+' last cycle’s leftover · '+money(previousLeftover)+'</button><p>Include this only if it is separate from your entered income.</p>';
+    }
+    if(step>0&&draft.openingLeftover)body+='<p>Opening amount from last cycle · '+money(draft.openingLeftover)+'</p>';
     fields.innerHTML=body;
+    const opening=fields.querySelector('#opening-leftover');
+    if(opening)opening.onclick=()=>{captureDates();draft.openingLeftover=draft.openingLeftover?0:previousLeftover;renderStep();};
     if(step===0){
       const scheduleInput=form.elements.schedule,anchor=form.elements.paydayAnchor;
       const suggest=()=>{
@@ -164,7 +182,7 @@ function openSetup(existing=false) {
       for(const b of fields.querySelectorAll('[data-remove]'))b.onclick=()=>{captureDates();draft.incomes.splice(Number(b.dataset.remove),1);renderStep();};
     } else if(step===1){
       const show=()=>{
-        const left=sum(draft.incomes)-cents(form.elements.savings.value)-cents(form.elements.investment.value);
+        const left=sum(draft.incomes)+draft.openingLeftover-cents(form.elements.savings.value)-cents(form.elements.investment.value);
         fields.querySelector('#spendable-preview').textContent=left<0?'Set-asides exceed income.':money(left)+' left to budget';
       };
       form.elements.savings.oninput=show;form.elements.investment.oninput=show;show();
@@ -175,8 +193,13 @@ function openSetup(existing=false) {
       for(const input of fields.querySelectorAll('[data-checkpoint]'))input.oninput=refreshRemaining;
       refreshRemaining();
     }
+    remember();
   };
+  const clearDraft=()=>{try{localStorage.removeItem(setupDraftKey);}catch{}};
   const reset = () => {
+    clearDraft();
+    form.removeEventListener('input',remember);
+    form.removeEventListener('change',remember);
     delete form.dataset.setup;
     submit.textContent='Save';cancel.textContent='Cancel';
     cancel.onclick=()=>sheet.close();
@@ -192,11 +215,10 @@ function openSetup(existing=false) {
   const finish=()=>{
     const next={...original,start:draft.start,payday:draft.payday,
       incomes:draft.incomes,savings:draft.savings,investment:draft.investment,
-      funds:sum(draft.incomes),reserve:draft.savings+draft.investment,
+      openingLeftover:draft.openingLeftover,funds:sum(draft.incomes)+draft.openingLeftover,reserve:draft.savings+draft.investment,
       schedule:draft.schedule,paydayAnchor:draft.schedule==='monthly'?draft.paydayAnchor:null,
       pace:original?.pace||pace,marks:draft.marks,expenses:original?.expenses||[]};
-    if(!existing){index=cycles.length;tab='Today';}
-    demo=false;plan=ensureFinalBudget(next,0);cycles[index]=plan;persist();sheet.close();render();
+    if(savePlan(ensureFinalBudget(next,0), existing?index:cycles.length, false)){clearDraft();tab='Today';render();}
   };
   form.onsubmit=event=>{
     event.preventDefault();msg('');
@@ -241,5 +263,32 @@ function openSetup(existing=false) {
     }
     step++;renderStep();
   };
-  renderStep();sheet.showModal();
+  form.addEventListener('input',remember);
+  form.addEventListener('change',remember);
+  renderStep();
+  if(resumed){
+    Array.from(fields.querySelectorAll('input,select')).forEach((x,i)=>{
+      if(resumed.values[i]!==undefined)x.value=resumed.values[i];
+    });
+    if(step===1)form.elements.savings.oninput();
+    if(step===2)refreshRemaining();
+  }
+  remember();
+  sheet.showModal();
+}
+
+function resumeSetupDraft(){
+  if(storageIssue)return;
+  try{
+    const saved=JSON.parse(localStorage.getItem(setupDraftKey));
+    if(!saved||!Array.isArray(saved.values)||!Number.isInteger(saved.step)||saved.step<0||saved.step>2)return;
+    if(saved.existing){
+      const target=cycles.findIndex(c=>c.start===saved.originalStart);
+      if(target<0)return;
+      index=target;plan=cycles[index];
+    }
+    const intro=document.querySelector('#welcome-intro');
+    if(intro.open)intro.close();
+    openSetup(saved.existing,saved);
+  }catch{}
 }

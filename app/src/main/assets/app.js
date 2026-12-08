@@ -2,82 +2,19 @@
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet');
 const form = document.querySelector('#form');
 const key = 'tillthen.cycles.v2';
-const validDate = d => typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
-  !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
-const validMoney = n => Number.isSafeInteger(n)&&n>=0;
-const validEntries = a => Array.isArray(a)&&a.every(x=>x&&validDate(x.date)&&validMoney(x.amount));
-function readCycles(){
-  const saved=localStorage.getItem(key);
-  const raw=saved ?? localStorage.getItem('finco.cycles.v1') ?? '[]';
-  const data=JSON.parse(raw);
-  if(!Array.isArray(data)||data.some(p=>!p||!validDate(p.start)||!validDate(p.payday)||p.start>=p.payday||
-    !validMoney(p.funds)||!validMoney(p.reserve)||!validEntries(p.marks)||!validEntries(p.expenses)||
-    (p.extras!=null&&!validEntries(p.extras))||
-    (p.incomes!=null&&(!validEntries(p.incomes)||!validMoney(p.savings)||!validMoney(p.investment)))))
-    throw new Error('Invalid budget data');
-  if(saved!==null)return data;
-  return data.map(p=>{
-    let previous=0;
-    return {...p,marks:p.marks.map(m=>{
-      const amount=m.amount-previous;
-      if(!validMoney(amount))throw new Error('Invalid legacy budget amounts');
-      previous=m.amount;
-      return {...m,amount};
-    })};
-  });
-}
 let cycles=[], storageIssue=false;
-try{cycles=readCycles();}catch{storageIssue=true;}
+try{cycles=readCycles(localStorage,key);}catch{storageIssue=true;}
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
-const localDay = (offset=0) => {
-  const d = new Date(); d.setDate(d.getDate() + offset);
-  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
-};
 const activeCycleIndex = (day=localDay()) => cycles.findIndex(c=>c.start<=day&&day<c.payday);
 const landingCycleIndex = (day=localDay()) => {
   const active=activeCycleIndex(day);
   if(active>=0)return active;
   return cycles.reduce((latest,c,i)=>latest<0||c.payday>cycles[latest].payday?i:latest,-1);
 };
-const shiftDay = (date,offset) => {
-  const d = new Date(date+'T12:00:00');
-  d.setDate(d.getDate()+offset);
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-};
-const monthlyPayday = (start,anchor,months=1) => {
-  const d=new Date(start+'T12:00:00Z');
-  d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+months);
-  const last=new Date(d);last.setUTCMonth(last.getUTCMonth()+1,0);
-  d.setUTCDate(Math.min(anchor,last.getUTCDate()));
-  return d.toISOString().slice(0,10);
-};
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const money = n => '₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (label,action,cls='') => '<button class="'+cls+'" data-action="'+action+'">'+label+'</button>';
-function extraThrough(p,date){
-  return (p.extras||[]).filter(x=>x.date<=date).reduce((n,x)=>n+x.amount,0);
-}
-function budget(p,day) {
-  const spentThrough = date => p.expenses.filter(e=>e.date<=date).reduce((s,e)=>s+e.amount,0);
-  const spent = spentThrough(day);
-  let priorTotal = 0, previous = null, next = null;
-  for (const mark of p.marks) {
-    if (mark.date >= day) { next = mark; break; }
-    priorTotal += mark.amount;
-    previous = mark;
-  }
-  const stretch = next ? next.amount : day>=p.payday ? 0 : p.funds - p.reserve - priorTotal;
-  const previousSpent = previous ? spentThrough(previous.date) : 0;
-  const extras=extraThrough(p,day);
-  const previousExtras=previous?extraThrough(p,previous.date):0;
-  const newIncome=extras-previousExtras;
-  const carry = priorTotal + previousExtras - previousSpent;
-  const stretchSpent = spent - previousSpent;
-  const available = stretch + carry + newIncome;
-  return {spent,stretch,carry,stretchSpent,available,left:available-stretchSpent,next,extras,newIncome};
-}
-const dayCount = (start,end) => 1+(Date.parse(end)-Date.parse(start))/86400000;
 const shortDate = date => new Date(date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 function recoveryDate(p,today) {
   // Each stretch opens the morning after the previous stretch ends.
@@ -122,7 +59,24 @@ function budgetHelp(p,today,info,closed){
   return '<section class="panel budget-help" aria-label="Budget update">'+(message?'<p>'+message+'</p>':'')+
     '<div class="budget-actions">'+btn('Review expenses','Activity','text')+btn('Review plan','Plan','text')+'</div></section>';
 }
-function persist(){if(!demo&&!storageIssue)localStorage.setItem(key,JSON.stringify(cycles));}
+function savePlan(candidate, position=index, sample=demo){
+  if(!sample){
+    const records=cycles.slice();
+    records[position]=candidate;
+    try{storeCycles(localStorage,key,records);}
+    catch{
+      document.querySelector('#error').textContent='Could not save on this device. Your previous budget is intact. Try again.';
+      return false;
+    }
+    cycles=records;
+  }
+  index=position;
+  demo=sample;
+  plan=candidate;
+  sheet.close();
+  render();
+  return true;
+}
 function cycleGap(start,payday,original=null){
   const others=cycles.filter(c=>c!==original);
   const before=others.filter(c=>c.payday<=start).reduce((last,c)=>!last||c.payday>last.payday?c:last,null);
@@ -202,8 +156,7 @@ function openSpread(){
     }
     const marks=plan.marks.map(m=>({...m}));
     for(const {i,extra} of additions)marks[i].amount+=extra;
-    plan={...plan,marks};if(!demo)cycles[index]=plan;
-    persist();sheet.close();render();
+    savePlan({...plan,marks});
   };
   sheet.showModal();
 }
@@ -259,8 +212,7 @@ function openSplit(){
     if(entry.i!==null)marks[entry.i].amount-=first;
     marks.push({name:'Through '+shortDate(end),date:end,amount:first});
     marks.sort((a,b)=>a.date.localeCompare(b.date));
-    plan={...plan,marks};if(!demo)cycles[index]=plan;
-    persist();sheet.close();render();
+    savePlan({...plan,marks});
   };
   sheet.showModal();
 }
@@ -301,7 +253,7 @@ function render(){
   }else if(tab==='Plan'){
     body='<div class="row"><h1>Your plan</h1>'+(plan.incomes?btn('Edit plan details','setup-edit','text'):btn('Edit cycle','cycle','text'))+'</div>'+
       '<section class="panel plan-pool"><p>To spend this cycle</p><strong>'+money(plan.funds+info.extras-plan.reserve)+'</strong><p>'+
-      money(plan.funds+info.extras)+' '+(plan.incomes||info.extras?'income':'starting funds')+' · '+money(plan.reserve)+' set aside</p>'+
+      money(plan.funds+info.extras)+' '+(plan.openingLeftover?'total funds':plan.incomes||info.extras?'income':'starting funds')+' · '+money(plan.reserve)+' set aside</p>'+
       (plan.schedule==='monthly'?'<p>Monthly payday · day '+Number(plan.paydayAnchor)+'</p>':
         plan.schedule==='four-weeks'?'<p>Payday every four weeks</p>':'')+
       (info.extras?'<p>'+money(info.extras)+' of this is extra income, already available from the date received.</p>':'')+
@@ -314,6 +266,7 @@ function render(){
       (splitOptions(plan,today).length?btn('Add an earlier deadline','split','wide deadline-action')+
       '<p class="sub">Need money for rent before a budget ends? Give part of that budget an earlier date without adding money.</p>':'')+
       planBudgetRows(plan,today,row);
+    if(plan.openingLeftover)body+=row('Opening amount','Last cycle’s leftover',money(plan.openingLeftover));
     if(plan.incomes){
       body+='<h2>Income & set-asides</h2>'+plan.incomes.map(x=>row(esc(x.source),pretty(x.date)+(x.note?' · '+esc(x.note):''),money(x.amount))).join('')+row('Savings','Set aside',money(plan.savings))+row('Investing','Set aside',money(plan.investment));
     }
@@ -345,9 +298,7 @@ function editExtra(i){
     (entry?'<button type="button" id="remove-extra" class="text">Delete extra income</button>':'');
   error.textContent='';
   const save=extras=>{
-    plan={...plan,extras};
-    if(!demo)cycles[index]=plan;
-    persist();sheet.close();render();
+    savePlan({...plan,extras});
   };
   document.querySelector('#remove-extra')?.addEventListener('click',()=>save(plan.extras.filter((_,j)=>j!==i)));
   form.onsubmit=event=>{
@@ -388,10 +339,10 @@ function edit(kind,i){
   const err=document.querySelector('#error');err.textContent='';
   const remove=document.querySelector('#remove');
   if(remove)remove.onclick=()=>{
-    if(kind==='mark'&&plan.marks[i+1])plan.marks[i+1].amount+=plan.marks[i].amount;
-    (kind==='mark'?plan.marks:plan.expenses).splice(i,1);
-    if(kind==="mark"){plan=ensureFinalBudget(plan,0);if(!demo)cycles[index]=plan;}
-    persist();sheet.close();render();
+    const next=JSON.parse(JSON.stringify(plan));
+    if(kind==='mark'&&next.marks[i+1])next.marks[i+1].amount+=next.marks[i].amount;
+    (kind==='mark'?next.marks:next.expenses).splice(i,1);
+    savePlan(kind==='mark'?ensureFinalBudget(next,0):next);
   };
   form.onsubmit=e=>{
     e.preventDefault();const d=Object.fromEntries(new FormData(form));
@@ -416,8 +367,7 @@ function edit(kind,i){
     else if((!demo||kind==='new')&&cycles.some((c,j)=>(kind==='new'||j!==index)&&p.start<c.payday&&c.start<p.payday))message='These dates overlap another pay cycle.';
     if(!message&&kind==='cycle'&&!demo)message=cycleGap(p.start,p.payday,plan);
     if(message){err.textContent=message;return;}
-    if(kind==='new'){demo=false;index=cycles.length;tab='Plan';}
-    plan=ensureFinalBudget(p,0);if(!demo)cycles[index]=plan;persist();sheet.close();render();
+    savePlan(ensureFinalBudget(p,0));
   };
   sheet.showModal();
   if(kind==='expense')form.elements.amount.focus();

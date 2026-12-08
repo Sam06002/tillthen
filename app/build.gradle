@@ -1,13 +1,13 @@
-plugins { id 'com.android.application' version '8.7.3' }
+plugins { id 'com.android.application' version '8.10.1' }
 android {
     namespace 'app.finco.local'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'app.finco.local'
         minSdk 26
-        targetSdk 35
-        versionCode 6
-        versionName '0.6'
+        targetSdk 36
+        versionCode 7
+        versionName '0.7'
     }
 }
 

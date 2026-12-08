@@ -1,0 +1,46 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {budget,readCycles,storeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
+const date=n=>'2026-12-'+String(n).padStart(2,'0');
+const plan={start:date(1),payday:date(16),funds:600000,reserve:100000,marks:[
+  {name:'Week one',date:date(7),amount:100000},{name:'Next',date:date(15),amount:400000}
+],expenses:[{name:'Lunch',date:date(7),amount:80000}]};
+for(const [amount,before,after] of [[80000,20000,420000],[100000,0,400000],[120000,-20000,380000]]){
+  test('Rollover after '+amount+' paise spent',()=>{
+    const p={...plan,expenses:[{date:date(7),amount}]};
+    assert.equal(budget(p,date(7)).left,before);
+    assert.equal(budget(p,date(8)).left,after);
+  });
+}
+test('Extra income opens on its received date, including paise',()=>{
+  const p={...plan,extras:[{date:date(8),amount:1050}]};
+  assert.equal(budget(p,date(7)).left,20000);
+  assert.equal(budget(p,date(8)).left,421050);
+});
+test('Legacy caps migrate once; failed writes preserve the last good record',()=>{
+  const db=new Map([['finco.cycles.v1',JSON.stringify([{...plan,marks:[plan.marks[0],{...plan.marks[1],amount:500000}]}])]]);
+  const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+  const data=readCycles(storage,'current');
+  assert.deepEqual(data,[plan]);storeCycles(storage,'current',data);
+  assert.deepEqual(readCycles(storage,'current'),data);
+  storage.setItem=()=>{throw Error('full');};
+  assert.throws(()=>storeCycles(storage,'current',[]));
+  assert.deepEqual(readCycles(storage,'current'),data);
+});
+test('Civil dates handle midnight, changed phone timezone, clock rollback and DST',()=>{
+  const original=process.env.TZ;
+  try{
+    const timestamp=Date.parse('2026-12-07T20:00:00Z');
+    process.env.TZ='Asia/Kolkata';assert.equal(localDay(0,timestamp),date(8));
+    assert.equal(localDay(0,timestamp-86400000),date(7));
+    process.env.TZ='America/Los_Angeles';assert.equal(localDay(0,timestamp),date(7));
+    assert.equal(shiftDay('2026-03-08',1),'2026-03-09');assert.equal(dayCount('2026-03-07','2026-03-09'),3);
+    assert.equal(monthlyPayday('2028-01-31',31),'2028-02-29');
+  }finally{if(original===undefined)delete process.env.TZ;else process.env.TZ=original;}
+});
+test('No spendable money and historical adjustment',()=>{
+  const next={...plan,marks:[],expenses:[],reserve:plan.funds};
+  assert.equal(budget(next,date(2)).left,0);
+  assert.equal(budget({...plan,expenses:[]},date(16)).left,500000);
+  assert.equal(budget(next,date(2)).left,0);
+});

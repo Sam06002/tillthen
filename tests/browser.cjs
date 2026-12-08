@@ -1,0 +1,66 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const {mkdtemp,rm}=require('node:fs/promises');
+const {tmpdir}=require('node:os');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
+  const temp=await mkdtemp(path.join(tmpdir(),'tillthen-test-'));
+  const url=pathToFileURL(path.resolve('app/src/main/assets/index.html')).href;
+  async function fresh(){
+    const context=await browser.newContext({reducedMotion:'reduce'});
+    const page=await context.newPage();await page.goto(url);
+    return page;
+  }
+  const click=(p,name)=>p.getByRole('button',{name,exact:true}).click();
+  async function failWrites(p){
+    await p.evaluate(()=>{window.origWrite=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+      if(k==='tillthen.cycles.v2')throw Error('fixture');return origWrite.call(this,k,v);
+    };});
+  }
+  async function retry(p){await p.evaluate(()=>Storage.prototype.setItem=origWrite);}
+  try{
+    const p=await fresh();
+    await p.locator('#leave-intro').click();await click(p,'Continue on this device');
+    await p.locator('[name="income-0"]').fill('10000');await click(p,'Continue');
+    await p.reload();
+    assert.equal(await p.locator('#title').innerText(),'Set money aside');
+    await p.locator('[name=savings]').fill('1500');await click(p,'Continue');
+    await failWrites(p);await click(p,'Save plan');assert.match(await p.locator('#error').innerText(),/Could not save/);
+    await retry(p);await click(p,'Save plan');
+    await click(p,'Log an expense');await p.getByLabel('Amount (₹)').fill('350');
+    await failWrites(p);await click(p,'Save');assert.equal(await p.evaluate(()=>plan.expenses.length),0);
+    await retry(p);await click(p,'Save');await click(p,'Activity');
+    await p.locator('[data-action="expense-0"]').click();await failWrites(p);await click(p,'Delete expense');
+    assert.equal(await p.evaluate(()=>plan.expenses.length),1);await retry(p);await click(p,'Cancel');
+    const before=await p.evaluate(()=>cycles);
+    await click(p,'Export backup');
+    await p.getByLabel('Passphrase',{exact:true}).fill('example test key');
+    await p.getByLabel('Repeat passphrase').fill('different');
+    await click(p,'Save encrypted file');assert.match(await p.locator('#backup-status').innerText(),/differ/);
+    await p.getByLabel('Repeat passphrase').fill('example test key');
+    const download=p.waitForEvent('download');await click(p,'Save encrypted file');
+    const saved=path.join(temp,'test.ttbackup');await (await download).saveAs(saved);
+    const target=await fresh();await target.locator('#leave-intro').click();
+    await target.locator('#backup-file').setInputFiles(saved);
+    await target.getByLabel('Passphrase',{exact:true}).fill('example test key');
+    await click(target,'Preview backup');
+    await target.evaluate(()=>window.restoreDocumentMarker=true);
+    await click(target,'Replace and restore');
+    await target.waitForFunction(()=>document.querySelector('.hero'));
+    assert.equal(await target.evaluate(()=>window.restoreDocumentMarker),true,'Restore must render without navigating the Android WebView.');
+    assert.deepEqual(await target.evaluate(()=>cycles),before);
+    await target.evaluate(()=>localStorage.setItem(key,'corrupt'));await target.reload();
+    assert.match(await target.locator('h1').innerText(),/saved budget/);
+    await target.locator('#backup-file').setInputFiles(saved);
+    await target.getByLabel('Passphrase',{exact:true}).fill('example test key');
+    await click(target,'Preview backup');
+    await target.evaluate(()=>window.restoreDocumentMarker=true);
+    await click(target,'Replace and restore');
+    await target.waitForFunction(()=>document.querySelector('.hero'));
+    assert.equal(await target.evaluate(()=>window.restoreDocumentMarker),true,'Restore must render without navigating the Android WebView.');
+    assert.deepEqual(await target.evaluate(()=>cycles),before);
+    console.log('Passed setup draft, failed writes, retry, encrypted export, clean browser restore and corrupt-data recovery.');
+  }finally{await browser.close();await rm(temp,{recursive:true,force:true});}
+})().catch(e=>{console.error(e);process.exitCode=1;});

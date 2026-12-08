@@ -28,7 +28,7 @@ Say you plan ₹1,000 through the 7th and ₹4,000 for the 8th–15th. Within th
 | ₹1,000 | **₹4,000** |
 | ₹1,200 | **₹3,800** (₹200 less) |
 
-On payday, the old plan and its expenses stay saved, but the balance **does not carry into the new cycle**.
+On payday, the old plan and its expenses stay saved, and the new allowance resets. You can add a positive leftover once as a labeled opening amount.
 
 | Screen | What it does |
 | --- | --- |
@@ -38,7 +38,7 @@ On payday, the old plan and its expenses stay saved, but the balance **does not 
 
 ## Private by design
 
-The Android app works offline with no internet permission, bank connection or account. Plans stay on the device. There’s no cloud backup or sync: **clearing app data or uninstalling removes the Android copy**. Browser and Android data are stored separately.
+The Android app works offline with no internet permission, bank connection or account. Plans stay on the device. Use Export backup to save an encrypted copy with a passphrase you enter twice. Restore backup previews the replacement, including from the recovery screen. A forgotten passphrase makes a backup unrecoverable. Clearing app data or uninstalling removes the on-device copy. Browser and Android data are stored separately.
 
 ## Try it in your browser
 
@@ -59,7 +59,7 @@ Open [the local preview](http://127.0.0.1:8787) on that computer. This address i
 
 ## Build the Android app
 
-Use **JDK 17**, **Android SDK Platform 35** and **Build Tools 35.0.0**. Open the project in Android Studio, or set `ANDROID_HOME` and run:
+Use **JDK 17**, **Android SDK Platform 36** and **Build Tools 35.0.0**. Open the project in Android Studio, or set `ANDROID_HOME` and run:
 
 ```sh
 ./gradlew assembleDebug
@@ -71,3 +71,10 @@ The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Use an Andr
 - [App interface and budget logic](app/src/main/assets)
 - [Android entry point](app/src/main/java/app/finco/local/MainActivity.java)
 - [Preview server and intro renderer](tools)
+
+
+## Development checks
+
+Run `node --test tests/*.test.cjs` with Node 20 or later. For the browser checks, run `npm ci`, `npx playwright install chromium`, and `npm run test:browser`. The Android build uses JDK 17, Platform 36, Build Tools 35.0.0, AGP 8.10.1 and Gradle 8.11.1. The wrapper verifies the distribution checksum.
+
+[Approved phased plan](docs/v1-plan.md) · [Encrypted backup format](docs/backup-format.md)
