@@ -72,6 +72,15 @@ function budget(p,day) {
   const available = stretch + carry + newIncome;
   return {spent,stretch,carry,stretchSpent,available,left:available-stretchSpent,next,extras,newIncome};
 }
+// A hypothetical expense never enters the saved plan.
+function purchasePreview(p,day,amount) {
+  if(!validDate(day)||day<p.start||day>=p.payday||!Number.isSafeInteger(amount)||amount<=0)return null;
+  const info=budget(p,day), finalDate=shiftDay(p.payday,-1);
+  const end=info.next?.date||finalDate;
+  const left=info.left-amount;
+  if(!Number.isSafeInteger(left))return null;
+  return {end,left,days:dayCount(day,end),rollsForward:end<finalDate};
+}
 const dayCount = (start,end) => 1+(Date.parse(end)-Date.parse(start))/86400000;
 
 function readCycles(storage, key) {
@@ -85,5 +94,5 @@ function storeCycles(storage, key, records) {
 }
 
 if (typeof module === 'object') module.exports = {
-  budget, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
+  budget, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
 };

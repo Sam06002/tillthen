@@ -45,3 +45,5 @@
 .budget-amount>span:first-child{text-align:right}.budget-total,.setup-total{font-weight:650;color:#264933!important}
 .setup-total{display:block;margin:4px 0 14px;font-size:.8rem}
 .date-preview ul{margin:6px 0 10px;padding-inline-start:20px;font-size:.86rem}
+
+.purchase-preview{border:1px solid #ccd9cf;background:#f1f6ef;border-radius:12px;margin:0 0 12px;padding:12px;color:#263f33}.purchase-preview span{font-weight:700}.purchase-preview small{display:block;color:#51635a;margin-top:4px}.purchase-preview [role=status]:not(:empty){margin-top:6px;font-weight:650}.purchase-preview .preview-over{color:#852f25}

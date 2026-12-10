@@ -319,17 +319,43 @@ function editExtra(i){
   sheet.showModal();
   form.elements.amount.focus();
 }
+function showPurchasePreview(){
+  const amount=form.elements.amount, date=form.elements.date;
+  const out=document.querySelector('#purchase-result');
+  const update=()=>{
+    const today=localDay();
+    const info=date.value===today&&amount.validity.valid
+      ? purchasePreview(plan,today,Math.round(Number(amount.value)*100)):null;
+    let message='';
+    if(info){
+      const {end,left,days,rollsForward}=info;
+      if(left<0)message=money(-left)+' over your budget through '+shortDate(end)+'. '+
+        (rollsForward?'This shortfall reduces your next budget.':'This is your last budget before payday.');
+      else if(left===0)message='Nothing left to spend through '+shortDate(end)+'.';
+      else{
+        const pace=Math.floor(left/days/100)*100;
+        message=money(left)+' left through '+shortDate(end)+(days>1&&pace?' · about '+money(pace)+'/day.':'.');
+      }
+    }
+    out.textContent=message;
+    out.classList.toggle('preview-over',Boolean(info&&info.left<0));
+  };
+  amount.addEventListener('input',update);
+  date.addEventListener('input',update);
+  update();
+}
 function edit(kind,i){
   const missed=kind==='missed';
   if(missed)kind='expense';
-  let fields='',title='',item;
+  let fields='',title='',item,preview=false;
   if(kind==='mark'||kind==='expense'){
     const mark=kind==='mark';item=(mark?plan.marks:plan.expenses)[i];
     if(!mark&&!item&&(missed!==(localDay()>=plan.payday))){render();return;}
+    preview=!mark&&!missed&&!item;
     title=missed?'Log a missed expense':(item?'Edit ': 'Add ')+(mark?'milestone':'expense');
     fields=mark
       ? field('name','Milestone name','text',item?.name||'','maxlength="60"')+field('date','Stretch ends on','date',item?.date||plan.start)+amt('amount','Budget for this stretch',item?.amount)
-      : amt('amount','Amount',item?.amount)+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||(missed?'':localDay()),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"');
+      : amt('amount','Amount',item?.amount)+(preview?'<div class="purchase-preview"><span>What if you spend this today?</span><div id="purchase-result" role="status" aria-atomic="true"></div><small>Based on what you’ve logged. Nothing is added until you save.</small></div>':'')+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||(missed?'':localDay()),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"');
   }else{
     item=kind==='cycle'?plan:null;title=item?'Edit pay cycle':'New pay cycle';
     fields=field('start','Cycle starts','date',item?.start||localDay())+field('payday','Next payday','date',item?.payday||localDay(30))+amt('funds','Money available at start',item?.funds)+amt('reserve','Amount to save',item?.reserve??0);
@@ -337,6 +363,7 @@ function edit(kind,i){
   document.querySelector('#title').textContent=title;
   document.querySelector('#fields').innerHTML=fields+(item&&['expense','mark'].includes(kind)?'<button type="button" id="remove" class="text">Delete '+kind.replace('mark','milestone')+'</button>':'');
   const err=document.querySelector('#error');err.textContent='';
+  if(preview)showPurchasePreview();
   const remove=document.querySelector('#remove');
   if(remove)remove.onclick=()=>{
     const next=JSON.parse(JSON.stringify(plan));

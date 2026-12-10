@@ -14,7 +14,7 @@
 1. **Log your income.** Add money you’ve received and enter your next payday. Choose a monthly, four-week or custom payday schedule.
 2. **Set some aside.** Pick how much to save or invest. These are planning amounts; Till Then doesn’t move your money.
 3. **Plan the rest.** Use daily or weekly suggestions, then adjust amounts and deadlines. Today shows what you can spend through your next deadline, with a daily pace.
-4. **Log expenses as you go.** Enter them manually. You can also add extra income or log a missed expense in a closed cycle by choosing the actual date.
+4. **Log expenses as you go.** Type an amount to preview what would be left through your next deadline. Nothing is recorded until you save. You can also add extra income or log a missed expense in a closed cycle by choosing the actual date.
 
 The 16.8-second welcome intro walks through an example: **₹50,000 received → ₹10,000 set aside → ₹40,000 to plan**. Tap the animation to pause or resume, or skip it. A reduced-motion summary is available.
 

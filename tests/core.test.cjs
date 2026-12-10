@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {budget,readCycles,storeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
+const {budget,purchasePreview,readCycles,storeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
 const date=n=>'2026-12-'+String(n).padStart(2,'0');
 const plan={start:date(1),payday:date(16),funds:600000,reserve:100000,marks:[
   {name:'Week one',date:date(7),amount:100000},{name:'Next',date:date(15),amount:400000}
@@ -43,4 +43,23 @@ test('No spendable money and historical adjustment',()=>{
   assert.equal(budget(next,date(2)).left,0);
   assert.equal(budget({...plan,expenses:[]},date(16)).left,500000);
   assert.equal(budget(next,date(2)).left,0);
+});
+
+test('Purchase preview matches logged balance without saving or changing the plan',()=>{
+  const before=JSON.stringify(plan);
+  const a=purchasePreview(plan,date(8),150000);
+  assert.deepEqual(a,{end:date(15),left:270000,days:8,rollsForward:false});
+  assert.equal(a.left,budget({...plan,expenses:[...plan.expenses,{date:date(8),amount:150000}]},date(8)).left);
+  assert.equal(JSON.stringify(plan),before);
+});
+test('Preview handles a zero balance, carry-forward shortfall, received extras and payday bounds',()=>{
+  assert.equal(purchasePreview(plan,date(7),20000).left,0);
+  const a=purchasePreview(plan,date(7),35000);
+  assert.equal(a.left,-15000);
+  assert.equal(a.rollsForward,true);
+  assert.equal(purchasePreview({...plan,extras:[{date:date(8),amount:1050}]},date(8),150001).left,271049);
+  for(const amount of [NaN,0,-1,.5,Infinity,Number.MAX_SAFE_INTEGER+1])
+    assert.equal(purchasePreview(plan,date(7),amount),null);
+  assert.equal(purchasePreview(plan,date(16),100),null);
+  assert.equal(purchasePreview(plan,'',100),null);
 });
