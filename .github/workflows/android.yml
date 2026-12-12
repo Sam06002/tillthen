@@ -24,3 +24,10 @@ jobs:
           if [[ ! -x "$sdkmanager" ]]; then sdkmanager="$(command -v sdkmanager)"; fi
           "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;35.0.0'
       - run: ./gradlew --no-daemon assembleDebug
+      - name: Upload debug APK for beta testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: till-then-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
