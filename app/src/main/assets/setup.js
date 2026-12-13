@@ -218,7 +218,15 @@ function openSetup(existing=false, resumed=null) {
       openingLeftover:draft.openingLeftover,funds:sum(draft.incomes)+draft.openingLeftover,reserve:draft.savings+draft.investment,
       schedule:draft.schedule,paydayAnchor:draft.schedule==='monthly'?draft.paydayAnchor:null,
       pace:original?.pace||pace,marks:draft.marks,expenses:original?.expenses||[]};
-    if(savePlan(ensureFinalBudget(next,0), existing?index:cycles.length, false)){clearDraft();tab='Today';render();}
+    const firstPlan=!existing&&!cycles.length;
+    if(savePlan(ensureFinalBudget(next,0), existing?index:cycles.length, false)){
+      clearDraft();tab='Today';render();
+      if(firstPlan){
+        const success=document.querySelector('#first-plan-success');
+        success.textContent='Plan set. Payday, sorted.';
+        setTimeout(()=>{success.textContent='';},7000);
+      }
+    }
   };
   form.onsubmit=event=>{
     event.preventDefault();msg('');

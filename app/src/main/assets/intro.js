@@ -1,76 +1,101 @@
 'use strict';
 (() => {
-  const key='tillthen.intro.seen.v1';
   const dialog=document.querySelector('#welcome-intro'), media=document.querySelector('#intro-video');
   const dismiss=document.querySelector('#leave-intro'), play=document.querySelector('#play-intro');
   const replay=document.querySelector('#replay-intro'), create=document.querySelector('#intro-create');
   const toggle=document.querySelector('#intro-toggle'), state=document.querySelector('#intro-state');
-  const scene=document.querySelector('#intro-scene');
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const example=(label,amount,date,detail)=>'<div class="intro-example"><p>'+label+'</p><b class="intro-amount">'+amount+'</b>'+(date?'<p>'+date+'</p>':'')+'</div><p>'+detail+'</p>';
-  const scenes=[
-    example('PAYDAY','₹50,000','Salary received','Start with what came in.'),
-    example('SET ASIDE','₹10,000','Save or invest','You decide where it goes. Till Then doesn’t move money.'),
-    example('LEFT TO PLAN','₹40,000','Until your next payday','This is what you can budget for the cycle.'),
-    example('WEEKLY PLAN','₹10,000','Per week × 4 weeks','Or plan the full ₹40,000 until payday.'),
-    '<b>Till Then</b><p>Set some aside. Make the rest last.</p>'+example('YOUR FIRST WEEK','₹10,000','Through the 7th','Example for a four-week cycle.'),
+  const scene=document.querySelector('#intro-scene'), videoButton=document.querySelector('#intro-video-fallback');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const duration=12000;
+  const beats=[
+    ['₹1,000','till the 7th. Pehla deadline.'],
+    ['₹800','kharch hua. ₹200 bacha.'],
+    ['₹200','aage chala gaya. Agle stretch mein jud gaya.'],
+    ['₹4,200','till the 15th. Ab bolo, kya lena hai?'],
   ];
-  let first=false, request=0, frame=-1, complete=false;
-  function draw(i){if(frame!==i){frame=i;scene.innerHTML=scenes[i];}}
-  function sync(){
-    const t=media.currentTime;
-    draw(t<3.4?0:t<7.4?1:t<11.4?2:t<14.7?3:4);
-    if(!complete&&t>=14.7&&first)create.hidden=false;
+  let elapsed=0, started=null, pending=0, frame=-1, mode='live', complete=false;
+  function draw(index){
+    if(frame===index)return;
+    frame=index;
+    const [amount,line]=beats[index];
+    scene.innerHTML='<div class="intro-phase intro-example"><p>Example</p><b class="intro-amount">'+amount+'</b><p>'+line+'</p></div>';
   }
   function controls(paused){
     const label=complete?'Replay intro':paused?'Play intro':'Pause intro';
     play.textContent=label;toggle.setAttribute('aria-label',label);
-    state.textContent=paused&&!complete?'▶':'';
+    state.textContent=paused&&!complete?'Paused':'';
+    toggle.hidden=complete||mode!=='live';
+    play.hidden=mode==='summary';
+    videoButton.hidden=mode==='summary';
+    videoButton.textContent=mode==='video'?'Back to live intro':'Watch original video';
   }
-  function finish(fallback=false){
-    complete=true;draw(4);create.hidden=!first;
-    if(fallback)scene.innerHTML='<b>Your payday plan</b><p>₹50,000 salary received</p><p>− ₹10,000 to save or invest</p>'+
-      example('LEFT TO PLAN','₹40,000','Until your next payday','In a four-week cycle, that’s ₹10,000 a week.');
-
-    dismiss.textContent=first?'Continue to app':'Back to app';
-    play.hidden=fallback;toggle.hidden=fallback;controls(true);
+  function pause(){
+    cancelAnimationFrame(pending);
+    if(started!==null){elapsed=Math.min(duration,elapsed+performance.now()-started);started=null;}
+    media.pause();
+    controls(true);
   }
-  function pause(){request++;media.pause();controls(true);}
-  async function start(){
-    const attempt=++request;
+  function finish(){
+    const returnFocus=document.activeElement===toggle;
+    pause();complete=true;
+    if(mode==='live')draw(3);
+    create.hidden=cycles.length>0;
+    controls(true);
+    if(returnFocus)play.focus();
+  }
+  function tick(){
+    if(started===null||!dialog.open)return;
+    const t=elapsed+performance.now()-started;
+    draw(t<3000?0:t<6000?1:t<10000?2:3);
+    if(t>=duration){finish();return;}
+    pending=requestAnimationFrame(tick);
+  }
+  function showSummary(){
+    const returnFocus=document.activeElement===play||document.activeElement===toggle||document.activeElement===videoButton;
+    pause();mode='summary';media.hidden=true;complete=true;
+    scene.innerHTML='<div class="intro-phase intro-summary"><b>How it adds up</b><p>Example</p><ul>'+
+      beats.map(([amount,line])=>'<li>'+amount+' '+line+'</li>').join('')+'</ul></div>';
+    create.hidden=cycles.length>0;
+    controls(true);
+    if(returnFocus)dismiss.focus();
+  }
+  function startLive(){
+    pause();mode='live';media.hidden=true;
+    elapsed=0;frame=-1;complete=false;create.hidden=true;
+    if(!window.requestAnimationFrame||reduced.matches){showSummary();return;}
+    started=performance.now();controls(false);tick();
+  }
+  async function playVideo(){
     if(!media.getAttribute('src'))media.src='intro.webm';
     if(complete||media.ended){media.currentTime=0;complete=false;create.hidden=true;}
-    media.hidden=false;toggle.hidden=false;play.hidden=false;
-    dismiss.textContent=first?'Skip intro':'Back to app';
-    sync();
-    try{
-      await media.play();
-      if(attempt===request&&dialog.open)controls(false);
-    }catch{
-      if(attempt===request&&dialog.open){media.hidden=true;finish(true);}
-    }
+    try{await media.play();if(dialog.open&&mode==='video')controls(media.paused);}
+    catch{if(dialog.open&&mode==='video')showSummary();}
   }
-  function open(initial){
+  function togglePlayback(){
+    if(mode==='summary')return;
+    if(mode==='video'){if(media.paused||complete)playVideo();else pause();return;}
+    if(complete){startLive();return;}
+    if(started!==null){pause();return;}
+    started=performance.now();controls(false);tick();
+  }
+  replay.onclick=()=>{
     if(dialog.open)return;
-    first=initial;complete=false;frame=-1;create.hidden=true;dialog.showModal();
-    if(media.readyState)media.currentTime=0;
-    if(reduced){media.hidden=true;finish(true);}else start();
+    dialog.showModal();
+    if(reduced.matches)showSummary();else startLive();
     dismiss.focus();
-  }
-  function togglePlayback(){if(media.paused||complete)start();else pause();}
+  };
+  videoButton.onclick=()=>{
+    if(mode==='video'){startLive();return;}
+    pause();mode='video';complete=false;create.hidden=true;media.hidden=false;
+    scene.innerHTML='<p class="intro-video-caption">Original walkthrough: set money aside and plan what’s left until payday.</p>';
+    if(media.readyState)media.currentTime=0;
+    controls(true);playVideo();
+  };
   dismiss.onclick=()=>dialog.close();
-  replay.onclick=()=>open(false);
   toggle.onclick=play.onclick=togglePlayback;
   create.onclick=()=>{dialog.close();openSetup();};
-  media.addEventListener('timeupdate',sync);
-  media.addEventListener('seeked',sync);
-  media.addEventListener('ended',()=>{if(dialog.open)finish();});
-  media.addEventListener('error',()=>{if(dialog.open){media.hidden=true;finish(true);}});
+  media.addEventListener('ended',()=>{if(dialog.open&&mode==='video')finish();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause();});
-  dialog.addEventListener('close',()=>{
-    pause();
-    try{localStorage.setItem(key,'1');}catch{}
-    if(!sheet.open){if(first)document.querySelector('#app button')?.focus();else replay.focus();}
-  });
-  try{if(!storageIssue&&!localStorage.getItem(key)&&!cycles.length)open(true);}catch{}
+  reduced.addEventListener('change',()=>{if(dialog.open&&reduced.matches)showSummary();});
+  dialog.addEventListener('close',()=>{if(dialog.open)return;pause();if(!sheet.open)replay.focus();});
 })();

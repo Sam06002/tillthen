@@ -216,14 +216,40 @@ function openSplit(){
   };
   sheet.showModal();
 }
+let firstRunShown=false;
 function render(){
+  document.querySelector('#export-budget').hidden=!cycles.length&&!storageIssue;
+  document.querySelector('#import-budget').textContent=!plan&&!storageIssue?'Got a backup? Restore it':'Restore backup';
   if(storageIssue){
     app.innerHTML='<section class="empty" role="status"><h1>Couldn’t open your saved budget</h1>'+
       '<p>Your data hasn’t been erased. Close and reopen Till Then, or tap Try again. If it still won’t open, don’t clear app data or uninstall.</p></section>'+
       btn('Try again','retry-storage','primary wide');return;
   }
   if(!plan){
-    app.innerHTML='<section class="empty"><h1>Make it to payday.</h1><p>Choose what to keep, then set spending limits for the dates that matter to you.</p></section>'+btn('Continue on this device','new','primary wide')+'<p class="sub">No account needed. Your plan stays on this device.</p>'+btn('Explore a sample plan','demo','wide');return;
+    // Keep the first-run DOM on focus: replaying its entrance would also drop focus.
+    if(app.firstElementChild?.classList.contains('first-run'))return;
+    const ringClass=firstRunShown?'':' ring-enter';
+    firstRunShown=true;
+    app.innerHTML=`<section class="first-run" aria-labelledby="first-run-title">
+      <div class="first-art">
+        <p class="first-example">Example</p>
+        <svg class="first-ring${ringClass}" viewBox="0 0 120 120" role="img" aria-label="Example: 9 days to payday">
+          <circle class="first-ring-track" cx="60" cy="60" r="51"/>
+          <circle class="first-ring-fill" cx="60" cy="60" r="51" pathLength="100" transform="rotate(-90 60 60)"/>
+          <text x="60" y="66" text-anchor="middle">9</text>
+          <text class="ring-unit" x="60" y="83" text-anchor="middle">days to payday</text>
+        </svg>
+        <div class="first-stickers" aria-hidden="true">
+          <span><small>Example</small>₹350 for her gift? Safe.</span>
+          <span><small>Example</small>Rent aa raha hai</span>
+        </div>
+      </div>
+      <h1 id="first-run-title">Salary hits. Rent hits harder.</h1>
+      <p class="first-sub">Payday tak kitna kharch kar sakte ho? One number, one date.</p>
+      <div class="first-actions">${btn('Chalo, payday plan karte hain','new','primary')}${btn('Pehle sample dekho','demo')}</div>
+      <p class="first-trust">No account. No bank login. Nothing leaves your phone. Bas math.</p>
+    </section>`;
+    return;
   }
   const today=localDay();
   const closed=today>=plan.payday;

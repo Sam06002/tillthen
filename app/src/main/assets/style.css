@@ -84,3 +84,43 @@ nav button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
   nav [aria-current=page]{background:Canvas;color:CanvasText;box-shadow:none;outline:2px solid Highlight;outline-offset:-3px}
   nav button:focus-visible{outline:2px dashed CanvasText;outline-offset:-5px}
 }
+
+/* Phase 3: the welcome screen and walkthrough use only bundled assets. */
+#export-budget[hidden],#intro-video-fallback[hidden]{display:none!important}
+.first-run{margin-top:1.4rem;text-align:center;overflow-wrap:anywhere}
+.first-art{display:grid;justify-items:center;gap:.65rem;padding:1rem .65rem;background:#143c2e;color:#eff6e0;border-radius:26px}
+.first-example{margin:0;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+.first-ring{display:block;width:min(100%,7.25rem);height:auto}
+.first-ring circle{fill:none;stroke-width:7}
+.first-ring-track{stroke:#416b56}
+.first-ring-fill{stroke:#d9f693;stroke-linecap:round;stroke-dasharray:71 100}
+.ring-enter .first-ring-fill{animation:first-ring-draw .8s ease-out both}
+@keyframes first-ring-draw{from{stroke-dasharray:0 100}}
+.first-ring text{font:700 39px Roboto,system-ui,sans-serif;fill:#f2ffd7}
+.first-ring .ring-unit{font-size:8px;letter-spacing:.03em}
+.first-stickers{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;max-width:100%}
+.first-stickers span{background:#e7f5ae;color:#143c2e;border-radius:12px;padding:.45rem .65rem;font-size:.85rem;font-weight:700;min-width:0}
+.first-stickers span+span{background:#eee2fa}
+.first-stickers small{display:block;color:#405346;font-size:.72rem;font-weight:500}
+.first-run h1{font-size:2.15rem;line-height:1.06;margin:1.2rem 0 .55rem}
+.first-sub{margin:0 auto 1.1rem;max-width:30ch}
+.first-actions{display:grid;gap:.5rem}
+.first-actions button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+main:has(.first-run) .app-footer{margin-top:.55rem}
+.first-trust{font-size:.85rem;color:#43594e;margin:1rem auto 0;max-width:38ch}
+#first-plan-success:empty{margin:0}
+.intro-frame{height:auto;min-height:min(52vh,29rem)}
+.intro-live{height:auto;min-width:0;padding:1.2rem .9rem;gap:.65rem}
+.intro-phase .intro-amount,.intro-phase b{font-family:Roboto,system-ui,sans-serif}
+.intro-phase p{font-size:1rem}
+.intro-phase .intro-example{overflow-wrap:anywhere}
+.intro-phase:not(.intro-summary){animation:intro-step-in .28s ease-out both}
+.intro-summary ul{text-align:left;margin:.5rem 0;padding-inline-start:1.15rem}
+.intro-summary li+li{margin-top:.45rem}
+#intro-video-fallback{font-size:.85rem}
+@keyframes intro-step-in{from{opacity:0;transform:translateY(7px)}}
+@media(prefers-reduced-motion:reduce){
+  .ring-enter .first-ring-fill,.intro-phase:not(.intro-summary){animation:none}
+}
+#intro-state:not(:empty){width:auto;height:auto;min-height:0;left:50%;transform:translateX(-50%);padding:.35rem .65rem;font-size:.82rem}
+.intro-video-caption{align-self:end;background:#14261ce8;padding:.5rem;border-radius:.6rem}

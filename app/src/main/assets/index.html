@@ -1,20 +1,21 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Till Then</title><link rel="stylesheet" href="style.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><small>Payday planner</small></header><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button><button type="button" class="text" id="export-budget">Export backup</button>
-<button type="button" class="text" id="import-budget">Restore backup</button><p id="backup-notice" role="status"></p></footer></main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Till Then</title><link rel="stylesheet" href="style.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><small>Payday planner</small></header><p id="first-plan-success" class="sub" role="status"></p><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button><button type="button" class="text" id="export-budget" hidden>Export backup</button>
+<button type="button" class="text" id="import-budget">Got a backup? Restore it</button><p id="backup-notice" role="status"></p></footer></main>
 <dialog id="welcome-intro" aria-label="Welcome to Till Then">
   <div class="intro-frame">
-    <video id="intro-video" playsinline muted preload="none" poster="intro-poster.jpg" aria-hidden="true"></video>
+    <video hidden id="intro-video" playsinline muted preload="none" poster="intro-poster.jpg" aria-hidden="true"></video>
     <div class="intro-live" id="intro-live">
       <span class="intro-label">TILL THEN</span>
-      <div class="intro-scene" id="intro-scene">
+      <div class="intro-scene" id="intro-scene" aria-live="polite" aria-atomic="true">
         <div class="intro-example"><p>PAYDAY</p><b class="intro-amount">₹50,000</b><p>Salary received</p></div><p>Start with what came in.</p>
       </div>
     </div>
-    <button id="intro-toggle" type="button" aria-label="Pause intro" title="Tap to pause or play"><span id="intro-state" aria-hidden="true"></span></button>
+    <button id="intro-toggle" type="button" tabindex="-1" aria-hidden="true" aria-label="Pause intro" title="Tap to pause or play"><span id="intro-state" aria-hidden="true"></span></button>
   </div>
   <div class="intro-controls">
     <button type="button" id="play-intro">Pause</button>
     <button type="button" id="leave-intro">Skip intro</button>
-    <button type="button" id="intro-create" hidden>Create my plan</button>
+    <button type="button" id="intro-create" hidden>Chalo, plan banate hain.</button>
+    <button type="button" class="text" id="intro-video-fallback">Watch original video</button>
   </div>
 </dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file" accept=".ttbackup,application/octet-stream">
 <dialog id="backup-dialog" aria-labelledby="backup-title"><form id="backup-form"><h2 id="backup-title"></h2><div id="backup-fields"></div><p id="backup-status" role="status"></p><div class="buttons"><button type="button" id="backup-close">Cancel</button><button id="backup-submit" class="primary">Continue</button></div></form></dialog>
