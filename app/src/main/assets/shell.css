@@ -138,3 +138,7 @@ body main:has(.today-dock) {padding-bottom:calc(var(--dock-height) + 100px)}
 body .hero .track {background:var(--bg-surface-elevated)}
 body .hero .track span {background:var(--status-safe)}
 body .balance-explainer {border-radius:14px}
+body .plan-heading {flex-wrap:wrap}
+body .plan-heading > button {max-width:100%;overflow-wrap:anywhere}
+.balance-updated {animation:balance-appear .22s ease-out both}
+@keyframes balance-appear {from {opacity:.65;transform:translateY(2px)}}

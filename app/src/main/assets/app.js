@@ -16,7 +16,7 @@ function switchTab(next){
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
 let pendingUndo=null,undoTimer=0;
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-const money = formatMoney;
+const money = paise => preferences.get().currency==='code'?formatMoney(paise).replace('₹','INR '):formatMoney(paise);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (label,action,cls='') => '<button class="'+cls+'" data-action="'+action+'">'+label+'</button>';
 const shortDate = date => new Date(date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
@@ -79,6 +79,7 @@ function savePlan(candidate, position=index, sample=demo){
   plan=candidate;
   sheet.close();
   render();
+  if(!preferences.reduced())document.querySelector('.hero strong')?.classList.add('balance-updated');
   return true;
 }
 function removeWithUndo(next,message){
@@ -411,8 +412,9 @@ function showPurchasePreview(){
   const out=document.querySelector('#purchase-result');
   const update=()=>{
     const today=localDay();
-    const info=date.value===today&&amount.validity.valid
-      ? purchasePreview(plan,today,Math.round(Number(amount.value)*100)):null;
+    const entered=Math.round(Number(amount.value)*100);
+    const info=date.value===today&&amount.validity.valid?purchasePreview(plan,today,entered):null;
+    document.querySelector('#purchase-label').textContent=info?'After this '+money(entered)+' expense':'What if you spend this today?';
     let message='';
     let level='';
     if(info){
@@ -447,7 +449,7 @@ function edit(kind,i){
     title=missed?'Log a missed expense':(item?'Edit ': 'Add ')+(mark?'milestone':'expense');
     fields=mark
       ? field('name','Milestone name','text',item?.name||'','maxlength="60"')+field('date','Stretch ends on','date',item?.date||plan.start)+amt('amount','Budget for this stretch',item?.amount)
-      : amt('amount','Amount',item?.amount)+(preview?'<div class="purchase-preview"><span>What if you spend this today?</span><div id="purchase-result" role="status" aria-atomic="true"></div><small>Based on what you’ve logged. Nothing is added until you save.</small></div>':'')+
+      : amt('amount','Amount',item?.amount)+(preview?'<div class="purchase-preview"><span id="purchase-label">What if you spend this today?</span><div id="purchase-result" role="status" aria-atomic="true"></div><small>Based on what you’ve logged. Nothing is added until you save.</small></div>':'')+
         '<details class="expense-details"'+(item||missed?' open':'')+'><summary>Category, note and date</summary><label>Category<select name="category"><option value="">Uncategorized</option>'+
         expenseCategories.map(category=>'<option'+(item?.category===category?' selected':'')+'>'+category+'</option>').join('')+'</select></label>'+
         field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+

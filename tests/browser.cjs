@@ -88,6 +88,12 @@ const {tmpdir}=require('node:os');
     await click(themed,'Log an expense');
     assert.equal(await themed.evaluate(()=>window.tillBack()),true);
     assert.equal(await themed.locator('#sheet').isVisible(),false);
+    const enlarged=await themed.addStyleTag({content:'html{font-size:32px}'});
+    for(const tab of ['Today','Plan','Activity','Insights']){
+      await click(themed,tab);
+      assert.equal(await themed.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,tab+' fits at 320px with 2x text');
+    }
+    await enlarged.evaluate(el=>el.remove());
     await themeContext.setOffline(true);await themed.reload();
     assert.equal(await themed.getByRole('heading',{name:'Make payday last.'}).isVisible(),true);
     await themeContext.close();

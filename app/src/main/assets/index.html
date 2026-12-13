@@ -17,7 +17,7 @@
     <button type="button" id="intro-create" hidden>Start my plan</button>
     <button type="button" class="text" id="intro-video-fallback">Watch original video</button>
   </div>
-</dialog><dialog id="sheet"><form id="form"><h2 id="title" tabindex="-1"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file" accept=".ttbackup,application/octet-stream">
+</dialog><dialog id="sheet"><form id="form"><h2 id="title" tabindex="-1"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file" accept=".tillthen,.ttbackup,.json,application/octet-stream">
 <dialog id="backup-dialog" aria-labelledby="backup-title"><form id="backup-form"><h2 id="backup-title"></h2><div id="backup-fields"></div><p id="backup-status" role="status"></p><div class="buttons"><button type="button" id="backup-close">Cancel</button><button id="backup-submit" class="primary">Continue</button></div></form></dialog>
 <div id="undo-notice" hidden><span id="undo-message" role="status"></span><button type="button" class="text" id="undo-action">Undo</button></div>
 <dialog id="preferences-dialog" aria-labelledby="preferences-title">
@@ -30,7 +30,7 @@
 <option value="system">System Default</option><option value="light">Light</option><option value="dark">Dark</option>
 </select></label>
 <label><input type="checkbox" id="pref-motion"> Reduce motion</label>
-<p class="sub">Indian rupees (₹) · Indian number format</p>
+<label class="pref-row">Rupee display <select id="pref-currency"><option value="symbol">₹1,25,000</option><option value="code">INR 1,25,000</option></select></label>
 <button type="button" id="vault-intro">Replay walkthrough</button>
 <button type="button" id="vault-sample">Explore sample plan</button>
 <button type="button" id="vault-reset">Reset app data</button>

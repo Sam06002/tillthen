@@ -6,11 +6,12 @@ const preferences=(()=>{
   const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const root=document.documentElement;
   let nativeDark=null;
-  let state={appearance:'system',reducedMotion:false};
+  let state={appearance:'system',reducedMotion:false,currency:'symbol'};
   try{
     const saved=JSON.parse(localStorage.getItem(key)||'{}');
     if(themes.includes(saved?.appearance))state.appearance=saved.appearance;
     state.reducedMotion=saved?.reducedMotion===true;
+    if(saved?.currency==='code')state.currency='code';
   }catch{/* A preference failure must never prevent opening a budget. */}
   const listen=(query,callback)=>query.addEventListener?query.addEventListener('change',callback):query.addListener(callback);
   function apply(){
@@ -31,24 +32,25 @@ const preferences=(()=>{
 (()=>{
   const settings=document.querySelector('#preferences-dialog');
   const appearance=document.querySelector('#pref-appearance');
+  const currency=document.querySelector('#pref-currency');
   const reduced=document.querySelector('#pref-motion');
   const notice=document.querySelector('#pref-notice');
   const show=document.querySelector('#settings-open');
   show.addEventListener('click',()=>{
     const state=preferences.get();
-    appearance.value=state.appearance;reduced.checked=state.reducedMotion;notice.textContent='';
+    appearance.value=state.appearance;currency.value=state.currency;reduced.checked=state.reducedMotion;notice.textContent='';
     refreshBackupLabel();
     document.querySelector('#vault-export').hidden=!cycles.length&&!storageIssue;
     settings.showModal();
   });
   function update(){
-    if(preferences.update({appearance:appearance.value,reducedMotion:reduced.checked}))notice.textContent='';
+    if(preferences.update({appearance:appearance.value,reducedMotion:reduced.checked,currency:currency.value})){notice.textContent='';render();}
     else{
-      const saved=preferences.get();appearance.value=saved.appearance;reduced.checked=saved.reducedMotion;
+      const saved=preferences.get();appearance.value=saved.appearance;currency.value=saved.currency;reduced.checked=saved.reducedMotion;
       notice.textContent='Could not save this preference on your device.';
     }
   }
-  appearance.addEventListener('change',update);reduced.addEventListener('change',update);
+  appearance.addEventListener('change',update);currency.addEventListener('change',update);reduced.addEventListener('change',update);
   document.querySelector('#preferences-close').onclick=()=>settings.close();
   for(const [id,destination] of [['vault-export','export-budget'],['vault-restore','import-budget'],['vault-intro','replay-intro']]){
     document.getElementById(id).onclick=()=>{settings.close();document.getElementById(destination).click();};

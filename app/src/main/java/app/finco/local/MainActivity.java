@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
             if (save) {
                 pendingExport = command.getString("file");
                 if (pendingExport.length() > MAX_BYTES) throw new IllegalArgumentException();
-                intent.putExtra(Intent.EXTRA_TITLE, "TillThen.ttbackup");
+                intent.putExtra(Intent.EXTRA_TITLE, "TillThen.tillthen");
             }
             picking = true;
             startActivityForResult(intent, save ? CREATE : OPEN);

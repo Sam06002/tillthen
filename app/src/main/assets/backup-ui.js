@@ -64,7 +64,7 @@ const backupSummary=(records)=>{
     mode='pick';file=null;candidate=null;generation++;
     status.textContent='';submit.disabled=true;submit.hidden=true;
     document.querySelector('#backup-title').textContent='Restore backup';
-    fields.innerHTML='<div class="backup-picker"><span class="backup-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><p>Choose the encrypted <strong>.ttbackup</strong> file you saved. You’ll preview its contents before replacing anything.</p><button class="primary" type="button" id="choose-backup">Choose backup file</button></div>';
+    fields.innerHTML='<div class="backup-picker"><span class="backup-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><p>Choose the encrypted backup file you saved. You’ll preview its contents before replacing anything.</p><button class="primary" type="button" id="choose-backup">Choose backup file</button></div>';
     document.querySelector('#choose-backup').onclick=()=>{
       status.textContent='';
       if(bridge)bridge.postMessage(JSON.stringify({action:'open'}));
@@ -118,7 +118,7 @@ const backupSummary=(records)=>{
         if(operation!==generation)return;
         if(bridge){bridge.postMessage(JSON.stringify({action:'save',file:encrypted}));return;}
         const link=document.createElement('a');
-        link.href=URL.createObjectURL(new Blob([encrypted],{type:'application/octet-stream'}));link.download='TillThen.ttbackup';link.click();
+        link.href=URL.createObjectURL(new Blob([encrypted],{type:'application/octet-stream'}));link.download='TillThen.tillthen';link.click();
         setTimeout(()=>URL.revokeObjectURL(link.href),1000);
         recordBackup();dialog.close();notice.textContent='Encrypted file prepared for download.';
       }else{
