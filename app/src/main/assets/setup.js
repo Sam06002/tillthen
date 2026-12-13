@@ -30,7 +30,7 @@ function openSetup(existing=false, resumed=null) {
     : {start,payday:nextPayday>today?nextPayday:shiftDay(today,1),incomes:[{source:'Salary',date:today,amount:null,note:''}],
        savings:followsClosedCycle?(last.savings??last.reserve):0,
        investment:followsClosedCycle?(last.investment??0):0,marks:[],schedule,paydayAnchor};
-  const previousLeftover=followsClosedCycle?Math.max(0,last.funds-last.reserve+extraThrough(last,last.payday)-budget(last,last.payday).spent):0;
+  const previousLeftover=followsClosedCycle?Math.max(0,closingAmount(last)):0;
   draft.openingLeftover=original?.openingLeftover||0;
   const stages=['Add your income','Set money aside','Plan your spending dates'];
   const heading=document.querySelector('#title'), fields=document.querySelector('#fields');

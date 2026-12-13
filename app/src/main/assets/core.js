@@ -38,10 +38,12 @@ const localDay = (offset=0, now=Date.now()) => {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
 };
+// Calendar arithmetic is independent of the phone's offset and DST. Only
+// converting a clock timestamp into today's date depends on the local zone.
 const shiftDay = (date,offset) => {
-  const d = new Date(date+'T12:00:00');
-  d.setDate(d.getDate()+offset);
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const d=new Date(date+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()+offset);
+  return d.toISOString().slice(0,10);
 };
 const monthlyPayday = (start,anchor,months=1) => {
   const d=new Date(start+'T12:00:00Z');
@@ -55,22 +57,49 @@ function extraThrough(p,date){
 }
 function budget(p,day) {
   const spentThrough = date => p.expenses.filter(e=>e.date<=date).reduce((s,e)=>s+e.amount,0);
-  const spent = spentThrough(day);
+  const reportDay=day>=p.payday?shiftDay(p.payday,-1):day;
+  const spent = spentThrough(reportDay);
   let priorTotal = 0, previous = null, next = null;
   for (const mark of p.marks) {
-    if (mark.date >= day) { next = mark; break; }
+    if (mark.date >= reportDay) { next = mark; break; }
     priorTotal += mark.amount;
     previous = mark;
   }
-  const stretch = next ? next.amount : day>=p.payday ? 0 : p.funds - p.reserve - priorTotal;
+  const stretch = day>=p.payday || !next ? p.funds-p.reserve-priorTotal : next.amount;
   const previousSpent = previous ? spentThrough(previous.date) : 0;
-  const extras=extraThrough(p,day);
+  const extras=extraThrough(p,reportDay);
   const previousExtras=previous?extraThrough(p,previous.date):0;
   const newIncome=extras-previousExtras;
   const carry = priorTotal + previousExtras - previousSpent;
   const stretchSpent = spent - previousSpent;
   const available = stretch + carry + newIncome;
-  return {spent,stretch,carry,stretchSpent,available,left:available-stretchSpent,next,extras,newIncome};
+  return {spent,stretch,carry,stretchSpent,available,left:available-stretchSpent,next:day>=p.payday?null:next,extras,newIncome};
+}
+const planRemaining = p => p.funds-p.reserve-p.marks.reduce((sum,m)=>sum+m.amount,0);
+const activeCycleIndex = (cycles,day) => cycles.findIndex(c=>c.start<=day&&day<c.payday);
+function landingCycleIndex(cycles,day){
+  const active=activeCycleIndex(cycles,day);
+  if(active>=0)return active;
+  return cycles.reduce((latest,c,i)=>c.start<=day&&(latest<0||c.payday>cycles[latest].payday)?i:latest,-1);
+}
+function closingAmount(p){return budget(p,p.payday).left;}
+function daysAndPace(day,end,left){
+  const days=Math.max(0,dayCount(day,end));
+  return {days,paisePerDay:days?Math.floor(Math.max(0,left)/days):0};
+}
+function todayBudget(p,day){
+  const info=budget(p,day);
+  const final=shiftDay(p.payday,-1);
+  const closed=day>=p.payday;
+  const end=closed?final:info.next?.date||final;
+  return {...info,end,closed,lastDay:day===final||day===p.payday,...daysAndPace(day,end,info.left)};
+}
+const rupees=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+function formatMoney(paise){
+  if(!Number.isSafeInteger(paise))throw Error('Invalid amount');
+  // Split before formatting so large exact paise don't vanish as floats.
+  const amount=Math.abs(paise), fraction=String(amount%100).padStart(2,'0').replace(/0+$/,'');
+  return (paise<0?'-':'')+'₹'+rupees.format(Math.floor(amount/100))+(fraction?'.'+fraction:'');
 }
 // A hypothetical expense never enters the saved plan.
 function purchasePreview(p,day,amount) {
@@ -94,5 +123,5 @@ function storeCycles(storage, key, records) {
 }
 
 if (typeof module === 'object') module.exports = {
-  budget, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
+  budget, todayBudget, closingAmount, planRemaining, activeCycleIndex, landingCycleIndex, formatMoney, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
 };

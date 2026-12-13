@@ -69,7 +69,7 @@
         try{localStorage.removeItem(setupDraftKey);}catch{}
         cycles=candidate;
         storageIssue=false;
-        index=landingCycleIndex();
+        index=landingCycleIndex(cycles,localDay());
         plan=cycles[index];
         demo=false;tab='Today';
         if(sheet.open)sheet.close();

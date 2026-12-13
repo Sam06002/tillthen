@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {budget,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
+const {budget,todayBudget,closingAmount,landingCycleIndex,formatMoney,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
 const date=n=>'2026-12-'+String(n).padStart(2,'0');
 const plan={start:date(1),payday:date(16),funds:600000,reserve:100000,marks:[
   {name:'Week one',date:date(7),amount:100000},{name:'Next',date:date(15),amount:400000}
@@ -107,3 +107,39 @@ for(const [name,schedule,payday,firstBalance,secondBalance,closingBalance] of [
     assert.deepEqual(readCycles(storage,key),fixture);
   });
 }
+
+test('Payday closes the cycle without a zero divisor or changing the stored allocations',()=>{
+  const snapshot=JSON.stringify(plan);
+  assert.equal(todayBudget(plan,date(15)).days,1);
+  assert.equal(todayBudget(plan,date(15)).lastDay,true);
+  const closing=todayBudget(plan,date(16));
+  assert.equal(closing.closed,true);
+  assert.equal(closing.lastDay,true);
+  assert.equal(closing.days,0);
+  assert.equal(closing.paisePerDay,0);
+  assert.equal(closing.left,420000);
+  assert.equal(JSON.stringify(plan),snapshot);
+});
+test('Closing includes unallocated money once, and excludes income paid on the next payday',()=>{
+  const p={...plan,marks:[plan.marks[0],{...plan.marks[1],amount:200000}],
+    extras:[{date:date(15),amount:1501},{date:date(16),amount:60000}]};
+  assert.equal(todayBudget(p,date(15)).left,221501);
+  assert.equal(closingAmount(p),421501);
+  assert.equal(todayBudget(p,date(20)).left,421501);
+  assert.equal(closingAmount({...p,marks:[p.marks[0]]}),421501);
+});
+test('Zero and overspent budgets have zero daily pace; exact paise render in Indian format',()=>{
+  for(const spent of [100000,120000]){
+    const p={...plan,expenses:[{date:date(6),amount:spent}]};
+    assert.equal(todayBudget(p,date(6)).paisePerDay,0);
+  }
+  assert.equal(formatMoney(-20000),'-₹200');
+  assert.equal(formatMoney(12500005),'₹1,25,000.05');
+  assert.equal(formatMoney(Number.MAX_SAFE_INTEGER),'₹9,00,71,99,25,47,409.91');
+});
+test('Active cycle takes over on its start date; a future cycle never becomes the landing view',()=>{
+  const following={...plan,start:date(16),payday:date(30)};
+  assert.equal(landingCycleIndex([following,plan],date(8)),1);
+  assert.equal(landingCycleIndex([following,plan],date(16)),0);
+  assert.equal(landingCycleIndex([following],date(15)),-1);
+});

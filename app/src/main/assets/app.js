@@ -5,14 +5,8 @@ const key = 'tillthen.cycles.v2';
 let cycles=[], storageIssue=false;
 try{cycles=readCycles(localStorage,key);}catch{storageIssue=true;}
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
-const activeCycleIndex = (day=localDay()) => cycles.findIndex(c=>c.start<=day&&day<c.payday);
-const landingCycleIndex = (day=localDay()) => {
-  const active=activeCycleIndex(day);
-  if(active>=0)return active;
-  return cycles.reduce((latest,c,i)=>latest<0||c.payday>cycles[latest].payday?i:latest,-1);
-};
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-const money = n => '₹'+(n/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const money = formatMoney;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn = (label,action,cls='') => '<button class="'+cls+'" data-action="'+action+'">'+label+'</button>';
 const shortDate = date => new Date(date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
@@ -88,16 +82,15 @@ function cycleGap(start,payday,original=null){
   return '';
 }
 function closingBalance(p){
-  const left=budget(p,p.payday).left;
+  const left=closingAmount(p);
   return left<0?money(-left)+' over budget':left>0?money(left)+' left to spend':'Nothing left to spend';
 }
 function closedCycleAction(day){
-  return activeCycleIndex(day)>=0
+  return activeCycleIndex(cycles,day)>=0
     ? btn('Switch to current cycle','current-cycle','primary wide')
     : btn('Start next pay cycle','new','primary wide');
 }
 const wholeMoney = n => money(Math.round(n/100)*100);
-const planRemaining = p => p.funds-p.reserve-p.marks.reduce((sum,m)=>sum+m.amount,0);
 function ensureFinalBudget(p,amount=planRemaining(p)){
   const date=shiftDay(p.payday,-1);
   if(p.marks.at(-1)?.date===date)return p;
@@ -246,14 +239,11 @@ function render(){
     return;
   }
   const today=localDay();
-  const closed=today>=plan.payday;
-  const info=budget(plan,today);
-  const {stretchSpent,available,left,next}=info;
-  const end=closed?shiftDay(plan.payday,-1):next?.date||shiftDay(plan.payday,-1);
+  const info=todayBudget(plan,today);
+  const {stretchSpent,available,left,end,closed,lastDay,days,paisePerDay}=info;
   const deadline=closed?'Cycle ended '+pretty(end):'Through '+shortDate(end);
-  const days=dayCount(today,end);
-  const pace=!closed&&left>0&&days>0
-    ? '<p class="pace">About '+money(Math.floor(left/days))+'/day for '+days+' '+(days===1?'day':'days')+'</p>'
+  const pace=lastDay?'<p class="pace">Last day of cycle</p>':!closed&&days>0
+    ? '<p class="pace">About '+money(paisePerDay)+'/day for '+days+' '+(days===1?'day':'days')+'</p>'
     : '';
   const progress=available>0 ? Math.min(100,100*stretchSpent/available) : (stretchSpent>0?100:0);
   const row=(a,b,c)=>'<div class="row item"><span><b>'+a+'</b><small>'+b+'</small></span><b class="amount">'+c+'</b></div>';
@@ -264,7 +254,7 @@ function render(){
         '<p class="sub">Your previous plan and expenses stay saved. This balance does not move into another cycle.</p></div>'
       : '';
     body='<h1 class="today-title">Today</h1><section class="hero'+(left<0?' over-budget':'')+'"><p class="hero-kicker">'+
-      (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(Math.abs(left))+'</strong><p class="hero-deadline">'+
+      (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(left)+'</strong><p class="hero-deadline">'+
       deadline+'</p>'+pace+(!closed?'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
       '</section>'+budgetHelp(plan,today,info,closed)+(!closed?
         '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','text wide')+'</div>'+
@@ -355,7 +345,7 @@ function showPurchasePreview(){
         (rollsForward?'This shortfall reduces your next budget.':'This is your last budget before payday.');
       else if(left===0)message='Nothing left to spend through '+shortDate(end)+'.';
       else{
-        const pace=Math.floor(left/days/100)*100;
+        const pace=Math.floor(daysAndPace(date.value,end,left).paisePerDay/100)*100;
         message=money(left)+' left through '+shortDate(end)+(days>1&&pace?' · about '+money(pace)+'/day.':'.');
       }
     }
@@ -436,7 +426,7 @@ app.onclick=e=>{
   if(['Today','Plan','Activity'].includes(action))tab=action;
   else if(action==='new'||action==='setup-edit'){openSetup(action==='setup-edit');return;}
   else if(action==='current-cycle'){
-    const current=activeCycleIndex();
+    const current=activeCycleIndex(cycles,localDay());
     if(current>=0){index=current;plan=cycles[index];tab='Today';}
   }else if(action==='split'){openSplit();return;}
   else if(action==='spread'){openSpread();return;}
@@ -451,7 +441,7 @@ app.onclick=e=>{
   }render();
 };
 cycles=cycles.map(p=>ensureFinalBudget(p));
-index=landingCycleIndex();
+index=landingCycleIndex(cycles,localDay());
 plan=cycles[index];
 render();
 window.addEventListener('focus',render);

@@ -71,6 +71,27 @@ const {tmpdir}=require('node:os');
     assert.equal(await welcome.locator('.hero').isVisible(),true);
     assert.equal(await welcome.locator('#export-budget').isVisible(),false,'Sample data must not be exportable');
     await welcomeContext.close();
+    const midnightContext=await browser.newContext({timezoneId:'Asia/Kolkata',reducedMotion:'reduce'});
+    const midnight=await midnightContext.newPage();
+    await midnight.clock.install({time:new Date('2026-12-07T18:29:00Z')});
+    await midnight.goto(url);
+    await midnight.evaluate(()=>{
+      localStorage.setItem('tillthen.cycles.v2',JSON.stringify([{
+        start:'2026-12-01',payday:'2026-12-10',funds:500000,reserve:0,
+        marks:[{date:'2026-12-07',amount:100000},{date:'2026-12-09',amount:400000}],
+        expenses:[{date:'2026-12-07',amount:120000}]
+      }]));
+    });
+    await midnight.reload();
+    assert.equal(await midnight.locator('.hero strong').innerText(),'-₹200');
+    assert.match(await midnight.locator('.pace').innerText(),/₹0\/day/);
+    await midnight.clock.setSystemTime(new Date('2026-12-07T18:31:00Z'));
+    await midnight.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await midnight.locator('.hero strong').innerText(),'₹3,800');
+    await midnight.clock.setSystemTime(new Date('2026-12-09T18:31:00Z'));
+    await midnight.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    assert.equal(await midnight.locator('.pace').innerText(),'Last day of cycle');
+    await midnightContext.close();
     const p=await fresh();
     await click(p,'Watch intro');
     assert.match(await p.locator('#intro-scene').innerText(),/How it adds up/);
