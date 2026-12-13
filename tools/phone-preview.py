@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 ASSETS = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
 FILES = {
     '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css',
+    '/shell.css': 'shell.css', '/shell.js': 'shell.js',
     '/core.js': 'core.js', '/backup.js': 'backup.js', '/backup-ui.js': 'backup-ui.js',
     '/setup.js': 'setup.js', '/app.js': 'app.js', '/intro.js': 'intro.js',
     '/intro-poster.jpg': 'intro-poster.jpg', '/intro.webm': 'intro.webm',

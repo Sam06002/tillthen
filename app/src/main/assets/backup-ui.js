@@ -104,6 +104,8 @@
     }finally{if(operation===generation)submit.disabled=false;}
   };
   window.tillBack=()=>{
+    const preferencesDialog=document.querySelector('#preferences-dialog');
+    if(preferencesDialog.open){preferencesDialog.close();return true;}
     if(dialog.open){dialog.close();return true;}
     if(sheet.open){document.querySelector('#cancel').click();return true;}
     const intro=document.querySelector('#welcome-intro');

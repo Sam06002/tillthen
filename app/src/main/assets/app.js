@@ -4,6 +4,7 @@ const form = document.querySelector('#form');
 const key = 'tillthen.cycles.v2';
 let cycles=[], storageIssue=false;
 try{cycles=readCycles(localStorage,key);}catch{storageIssue=true;}
+const tabs=['Today','Plan','Activity','Insights'];
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const money = formatMoney;
@@ -281,13 +282,15 @@ function render(){
       body+='<h2>Income & set-asides</h2>'+plan.incomes.map(x=>row(esc(x.source),pretty(x.date)+(x.note?' · '+esc(x.note):''),money(x.amount))).join('')+row('Savings','Set aside',money(plan.savings))+row('Investing','Set aside',money(plan.investment));
     }
     if(!demo){body+=btn('Start another pay cycle','new','wide');if(cycles.length>1)body+='<h2>Pay cycles</h2>'+cycles.map((p,i)=>btn(pretty(p.start)+(i===index?' · Selected':''),'select-'+i,'wide')).join('');}
+  }else if(tab==='Insights'){
+    body='<h1>Insights</h1><p class="sub">Spending trends are not available in this preview.</p>';
   }else{
     body='<h1>Activity</h1>'+(closed&&!demo
       ?closedCycleAction(today)+btn('Log a missed expense','missed','wide')+
         '<p class="sub">Choose the date you paid, through '+shortDate(shiftDay(plan.payday,-1))+'.</p>'
       :btn('＋ Log an expense','expense','primary wide'))+(plan.expenses.length?plan.expenses.map((e,i)=>({...e,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(e=>'<button class="list-action row" data-action="expense-'+e.i+'"><span><b>'+esc(e.name)+'</b><br>'+pretty(e.date)+'</span><b>'+money(e.amount)+'</b></button>').join(''):'<p>Your expenses will appear here.</p>');
   }
-  app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample plan</span>'+btn('Create my plan','new','text')+'</div>':'')+'<nav>'+['Today','Plan','Activity'].map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
+  app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample plan</span>'+btn('Create my plan','new','text')+'</div>':'')+'<nav>'+tabs.map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
 }
 function field(name,label,type,value='',attrs='',required=true){
   return '<label>'+label+'<input '+(required?'required ':'')+'name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
@@ -423,7 +426,7 @@ document.querySelector('#cancel').onclick=()=>sheet.close();
 app.onclick=e=>{
   const action=e.target.closest('button')?.dataset.action;if(!action)return;
   if(storageIssue){if(action==='retry-storage')location.reload();return;}
-  if(['Today','Plan','Activity'].includes(action))tab=action;
+  if(tabs.includes(action))tab=action;
   else if(action==='new'||action==='setup-edit'){openSetup(action==='setup-edit');return;}
   else if(action==='current-cycle'){
     const current=activeCycleIndex(cycles,localDay());

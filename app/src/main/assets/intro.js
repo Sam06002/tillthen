@@ -5,7 +5,6 @@
   const replay=document.querySelector('#replay-intro'), create=document.querySelector('#intro-create');
   const toggle=document.querySelector('#intro-toggle'), state=document.querySelector('#intro-state');
   const scene=document.querySelector('#intro-scene'), videoButton=document.querySelector('#intro-video-fallback');
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const duration=12000;
   const beats=[
     ['₹1,000','To spend through the 7th.'],
@@ -63,7 +62,7 @@
   function startLive(){
     pause();mode='live';media.hidden=true;
     elapsed=0;frame=-1;complete=false;create.hidden=true;
-    if(!window.requestAnimationFrame||reduced.matches){showSummary();return;}
+    if(!window.requestAnimationFrame||preferences.reduced()){showSummary();return;}
     started=performance.now();controls(false);tick();
   }
   async function playVideo(){
@@ -82,7 +81,7 @@
   replay.onclick=()=>{
     if(dialog.open)return;
     dialog.showModal();
-    if(reduced.matches)showSummary();else startLive();
+    if(preferences.reduced())showSummary();else startLive();
     dismiss.focus();
   };
   videoButton.onclick=()=>{
@@ -97,6 +96,6 @@
   create.onclick=()=>{dialog.close();openSetup();};
   media.addEventListener('ended',()=>{if(dialog.open&&mode==='video')finish();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause();});
-  reduced.addEventListener('change',()=>{if(dialog.open&&reduced.matches)showSummary();});
+  document.addEventListener('till-preferences',()=>{if(dialog.open&&preferences.reduced())showSummary();});
   dialog.addEventListener('close',()=>{if(dialog.open)return;pause();if(!sheet.open)replay.focus();});
 })();
