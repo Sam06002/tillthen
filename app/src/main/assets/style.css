@@ -111,7 +111,7 @@ main:has(.first-run) .app-footer{margin-top:.55rem}
 #first-plan-success:empty{margin:0}
 .intro-frame{height:auto;min-height:min(52vh,29rem)}
 .intro-live{height:auto;min-width:0;padding:1.2rem .9rem;gap:.65rem}
-.intro-phase .intro-amount,.intro-phase b{font-family:Roboto,system-ui,sans-serif}
+.intro-phase b.intro-amount,.intro-phase b{font-family:Roboto,system-ui,sans-serif}
 .intro-phase p{font-size:1rem}
 .intro-phase .intro-example{overflow-wrap:anywhere}
 .intro-phase:not(.intro-summary){animation:intro-step-in .28s ease-out both}
