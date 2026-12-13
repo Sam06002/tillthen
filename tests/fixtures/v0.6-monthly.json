@@ -1,0 +1,58 @@
+[
+  {
+    "start": "2026-01-31",
+    "payday": "2026-02-28",
+    "incomes": [
+      {
+        "source": "Salary",
+        "date": "2026-01-31",
+        "amount": 1200031,
+        "note": ""
+      }
+    ],
+    "savings": 150000,
+    "investment": 50000,
+    "funds": 1200031,
+    "reserve": 200000,
+    "schedule": "monthly",
+    "paydayAnchor": 31,
+    "pace": "weekly",
+    "marks": [
+      {
+        "date": "2026-02-06",
+        "name": "Week 1",
+        "amount": 250000
+      },
+      {
+        "date": "2026-02-13",
+        "name": "Week 2",
+        "amount": 250000
+      },
+      {
+        "date": "2026-02-20",
+        "name": "Week 3",
+        "amount": 250000
+      },
+      {
+        "date": "2026-02-27",
+        "name": "Week 4",
+        "amount": 250031
+      }
+    ],
+    "expenses": [
+      {
+        "name": "Synthetic groceries",
+        "date": "2026-01-31",
+        "amount": 35019
+      }
+    ],
+    "extras": [
+      {
+        "amount": 9945,
+        "source": "Side hustle",
+        "date": "2026-01-31",
+        "note": ""
+      }
+    ]
+  }
+]

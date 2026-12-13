@@ -85,3 +85,25 @@ test('An explicit opening leftover is counted once, not on top of the stored poo
   assert.equal(budget(data,date(16)).left,205005);
   assert.equal(purchasePreview(data,date(16),1).left,205004);
 });
+
+for(const [name,schedule,payday,firstBalance,secondBalance,closingBalance] of [
+  ['monthly','monthly','2026-02-28',224926,474926,974957],
+  ['four-weeks','four-weeks','2026-03-04',114981,264981,565031]
+]){
+  test('Saved v0.6 '+name+' plan survives a round trip with exact paise',()=>{
+    const fixture=require('./fixtures/v0.6-'+name+'.json');
+    const key='tillthen.cycles.v2', old=JSON.stringify(fixture), db=new Map([[key,old]]);
+    const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+    const cycles=readCycles(storage,key), [p]=cycles;
+    assert.deepEqual(cycles,fixture);
+    assert.equal(db.get(key),old,'Opening the old plan must not rewrite it');
+    assert.equal(p.payday,payday);
+    assert.equal(p.schedule,schedule);
+    assert.equal(budget(p,p.start).left,firstBalance);
+    assert.equal(budget(p,shiftDay(p.marks[0].date,1)).left,secondBalance);
+    assert.equal(budget(p,payday).left,closingBalance);
+    assert.equal(p.marks.reduce((sum,m)=>sum+m.amount,0),p.funds-p.reserve);
+    storeCycles(storage,key,cycles);
+    assert.deepEqual(readCycles(storage,key),fixture);
+  });
+}

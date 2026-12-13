@@ -1,0 +1,50 @@
+[
+  {
+    "start": "2026-02-04",
+    "payday": "2026-03-04",
+    "incomes": [
+      {
+        "source": "Salary",
+        "date": "2026-02-04",
+        "amount": 800050,
+        "note": ""
+      }
+    ],
+    "savings": 150000,
+    "investment": 50000,
+    "funds": 800050,
+    "reserve": 200000,
+    "schedule": "four-weeks",
+    "paydayAnchor": null,
+    "pace": "weekly",
+    "marks": [
+      {
+        "date": "2026-02-10",
+        "name": "Week 1",
+        "amount": 150000
+      },
+      {
+        "date": "2026-02-17",
+        "name": "Week 2",
+        "amount": 150000
+      },
+      {
+        "date": "2026-02-24",
+        "name": "Week 3",
+        "amount": 150000
+      },
+      {
+        "date": "2026-03-03",
+        "name": "Week 4",
+        "amount": 150050
+      }
+    ],
+    "expenses": [
+      {
+        "name": "Synthetic groceries",
+        "date": "2026-02-04",
+        "amount": 35019
+      }
+    ]
+  }
+]
