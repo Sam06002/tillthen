@@ -5,6 +5,14 @@ const key = 'tillthen.cycles.v2';
 let cycles=[], storageIssue=false;
 try{cycles=readCycles(localStorage,key);}catch{storageIssue=true;}
 const tabs=['Today','Plan','Activity','Insights'];
+const tabHistory=[];
+function switchTab(next){
+  if(tab===next)return;
+  tabHistory.push(tab);
+  if(tabHistory.length>32)tabHistory.shift();
+  tab=next;
+  window.scrollTo(0,0);
+}
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
 let pendingUndo=null,undoTimer=0;
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
@@ -95,14 +103,14 @@ document.querySelector('#undo-action').onclick=()=>{
     document.querySelector('#backup-notice').textContent='Could not undo the change. Your current budget is intact.';
 };
 function showSample(){
-  clearUndo();demo=true;tab='Today';
+  clearUndo();tabHistory.length=0;demo=true;tab='Today';
   plan={start:localDay(-3),payday:localDay(27),funds:5000000,reserve:1000000,
     marks:[{name:'First week',date:localDay(3),amount:100000},{name:'Mid-cycle',date:localDay(11),amount:400000},{name:'Final budget',date:localDay(26),amount:3500000}],
     expenses:[{name:'Lunch',date:localDay(),amount:18000,category:'Food'},{name:'Metro recharge',date:localDay(-1),amount:20000,category:'Transport'}]};
   render();
 }
 function exitSample(){
-  clearUndo();demo=false;tab='Today';index=landingCycleIndex(cycles,localDay());plan=cycles[index];
+  clearUndo();tabHistory.length=0;demo=false;tab='Today';index=landingCycleIndex(cycles,localDay());plan=cycles[index];
   render();
 }
 function cycleGap(start,payday,original=null){
@@ -307,7 +315,7 @@ function render(){
       '<p class="sub">Log money from family, side work, or other one-off income.</p>'+
       (plan.extras||[]).map((x,i)=>({...x,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(x=>
         '<button class="list-action row" data-action="extra-'+x.i+'"><span><b>'+esc(x.source)+'</b><small>'+pretty(x.date)+(x.note?' · '+esc(x.note):'')+'</small></span><b class="amount">+'+money(x.amount)+'</b></button>').join('')+'</section>'+
-      '<div class="row plan-heading"><h2>Spending budgets</h2></div>'+
+      '<div class="row plan-heading"><h2>Spending budgets</h2>'+(!closed&&plan.incomes?btn('Change pacing','repace','text'):'')+'</div>'+
       (splitOptions(plan,today).length?btn('Add an earlier deadline','split','wide deadline-action')+
       '<p class="sub">Need money for rent before a budget ends? Give part of that budget an earlier date without adding money.</p>':'')+
       planBudgetRows(plan,today,row);
@@ -328,6 +336,7 @@ function render(){
     body=renderActivity(today,closed);
   }
   app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample Mode</span>'+btn(cycles.length?'Exit sample':'Exit to start your plan','sample-exit','text')+'</div>':'')+'<nav>'+tabs.map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
+  document.dispatchEvent(new Event('till-navigation'));
 }
 function field(name,label,type,value='',attrs='',required=true){
   return '<label>'+label+'<input '+(required?'required ':'')+'name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
@@ -502,7 +511,8 @@ document.querySelector('#cancel').onclick=()=>sheet.close();
 app.onclick=e=>{
   const action=e.target.closest('button')?.dataset.action;if(!action)return;
   if(storageIssue){if(action==='retry-storage')location.reload();return;}
-  if(tabs.includes(action))tab=action;
+  if(tabs.includes(action))switchTab(action);
+  else if(action==='repace'){openSetup(true,null,true);return;}
   else if(action==='new'||action==='setup-edit'){openSetup(action==='setup-edit');return;}
   else if(action==='current-cycle'){
     const current=activeCycleIndex(cycles,localDay());
@@ -511,6 +521,21 @@ app.onclick=e=>{
   else if(action==='spread'){openSpread();return;}
   else if(action==='demo'){showSample();return;}
   else if(action==='sample-exit'){exitSample();return;}
+  else if(action==='choose-past'){
+    const ended=cycles.map((p,i)=>[p,i]).filter(([p])=>p.payday<=localDay());
+    document.querySelector('#title').textContent='Choose a past pay cycle';
+    document.querySelector('#error').textContent='';
+    document.querySelector('#fields').innerHTML='<label>Pay cycle<select name="pastCycle">'+ended.map(([p,i])=>
+      '<option value="'+i+'">'+pretty(p.start)+' to '+pretty(shiftDay(p.payday,-1))+'</option>').join('')+'</select></label>';
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const selected=Number(form.elements.pastCycle.value);
+      if(!ended.some(([,i])=>i===selected))return;
+      index=selected;plan=cycles[index];
+      sheet.close();edit('missed',null);
+    };
+    sheet.showModal();return;
+  }
   else if(action.startsWith('ledger:')){
     const [,cycle,kind,n]=action.split(':');
     if(!demo){index=Number(cycle);plan=cycles[index];}
@@ -539,10 +564,18 @@ cycles=cycles.map(p=>ensureFinalBudget(p));
 index=landingCycleIndex(cycles,localDay());
 plan=cycles[index];
 render();
-window.addEventListener('focus',render);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
 let shownDay=localDay();
-setInterval(()=>{
+function refreshDay(){
+  if(document.hidden)return;
   const today=localDay();
-  if(today!==shownDay&&!document.hidden){shownDay=today;render();}
-},15000);
+  if(today!==shownDay&&!demo&&!sheet.open){
+    const previousActive=activeCycleIndex(cycles,shownDay);
+    const nextActive=activeCycleIndex(cycles,today);
+    if(index===previousActive&&nextActive>=0){index=nextActive;plan=cycles[index];}
+  }
+  shownDay=today;render();
+}
+window.addEventListener('focus',refreshDay);
+document.addEventListener('visibilitychange',refreshDay);
+window.tillResume=refreshDay;
+setInterval(()=>{if(localDay()!==shownDay)refreshDay();},15000);

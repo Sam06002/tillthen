@@ -6,8 +6,16 @@ android {
         applicationId 'app.finco.local'
         minSdk 26
         targetSdk 36
-        versionCode 8
-        versionName '0.8'
+        versionCode 10
+        versionName '1.0'
+        manifestPlaceholders = [appLabel: 'Till Then']
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            manifestPlaceholders = [appLabel: 'Till Then Preview']
+        }
     }
 }
 

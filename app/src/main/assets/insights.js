@@ -20,7 +20,7 @@ function renderActivity(day,closed){
   const select=(name,choices)=>'<label>'+({type:'Entry type',scope:'Pay cycles',category:'Category'}[name])+
     '<select data-ledger="'+name+'">'+choices.map(([id,label])=>'<option value="'+id+'"'+(ledgerFilter[name]===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
   return '<h1>Activity</h1>'+(closed&&!demo?closedCycleAction(day)+btn('Log a missed expense','missed','wide'):
-    btn('＋ Log an expense','expense','primary wide'))+
+    btn('＋ Log an expense','expense','primary wide')+(!demo&&cycles.some(c=>c.payday<=day)?btn('Log a missed expense','choose-past','wide'):''))+
     '<label>Search notes or amounts<input type="search" id="ledger-query" value="'+esc(ledgerFilter.query)+'"></label>'+
     '<div class="filters">'+select('type',[['all','All'],['expense','Expenses'],['extra','Extra income']])+
     select('scope',[['all','All cycles'],['current','Current cycle'],['past','Past cycles']])+

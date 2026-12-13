@@ -2,7 +2,7 @@
 
 // Setup reuses the existing sheet. All changes stay in a draft until Save.
 const setupDraftKey='tillthen.setup.draft';
-function openSetup(existing=false, resumed=null) {
+function openSetup(existing=false, resumed=null, repace=false) {
   const original = existing ? plan : null;
   const today=localDay();
   const last=cycles.reduce((latest,c)=>!latest||c.payday>latest.payday?c:latest,null);
@@ -38,7 +38,7 @@ function openSetup(existing=false, resumed=null) {
   const heading=document.querySelector('#title'), fields=document.querySelector('#fields');
   const error=document.querySelector('#error'), submit=form.querySelector('.primary');
   const cancel=document.querySelector('#cancel');
-  let step=0, pace='weekly', given={}, lastSplit, datePreview=null, detailsOpen=!!existing;
+  let step=repace?2:0, pace=repace&&['single','weekly','daily'].includes(original?.pace)?original.pace:'weekly', given={}, lastSplit, datePreview=null, detailsOpen=!!existing;
   if(resumed){
     Object.assign(draft,resumed.draft);
     ({step,pace,given,lastSplit,datePreview}=resumed);
@@ -52,7 +52,7 @@ function openSetup(existing=false, resumed=null) {
   }
   function remember(){
     const values=draftControls().map(x=>x.value);
-    const snapshot={existing,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values};
+    const snapshot={existing,repace,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values};
     try{localStorage.setItem(setupDraftKey,JSON.stringify(snapshot));}catch{}
   }
   const cents = value => Math.round(Number(value)*100);
@@ -162,6 +162,7 @@ function openSetup(existing=false, resumed=null) {
     } else {
       const previous=cycles.find(c=>c.payday===draft.start);
       body+=summary('<b>'+money(spendable())+'</b> to split across spending dates')+
+        (repace?'<p class="sub">Saving replaces this cycle’s spending dates and recalculates rollover. Logged expenses and income won’t change.</p>':'')+
         (previous?'<p class="sub">Previous cycle: '+closingBalance(previous)+'.</p>':'')+
         '<p class="sub">Within this pay cycle, anything left carries into the next stretch. If you go over, it reduces the next stretch. The next cycle starts with its own opening amounts.</p>'+
         '<label>Pacing style<select id="pacing-style">'+[['single','Single bucket till payday'],['weekly','Weekly checkpoints'],['daily','Daily allowance']].map(([id,label])=>
@@ -225,7 +226,7 @@ function openSetup(existing=false, resumed=null) {
   };
   sheet.addEventListener('close',reset,{once:true});
   cancel.onclick=()=>{
-    if(step===0){sheet.close();return;}
+    if(step===0||repace){sheet.close();return;}
     if(step===2)saveCheckpointInputs();
     if(step===1){draft.savings=cents(form.elements.savings.value);draft.investment=cents(form.elements.investment.value);draft.fixedBills=cents(form.elements.fixedBills.value);}
     step--;renderStep();
@@ -235,7 +236,7 @@ function openSetup(existing=false, resumed=null) {
       incomes:draft.incomes,savings:draft.savings,investment:draft.investment,fixedBills:draft.fixedBills??0,setAsides:draft.setAsides||[],
       openingLeftover:draft.openingLeftover,funds:sum(draft.incomes)+draft.openingLeftover,reserve:draft.savings+draft.investment+fixedReserve(draft),
       schedule:draft.schedule,paydayAnchor:draft.schedule==='monthly'?draft.paydayAnchor:null,
-      pace:original?.pace||pace,marks:draft.marks,expenses:original?.expenses||[]};
+      pace:repace?pace:(original?.pace||pace),marks:draft.marks,expenses:original?.expenses||[]};
     const firstPlan=!existing&&!cycles.length;
     if(savePlan(ensureFinalBudget(next,0), existing?index:cycles.length, false)){
       clearDraft();tab='Today';render();
@@ -322,6 +323,6 @@ function resumeSetupDraft(){
     }
     const intro=document.querySelector('#welcome-intro');
     if(intro.open)intro.close();
-    openSetup(saved.existing,saved);
+    openSetup(saved.existing,saved,saved.repace===true);
   }catch{}
 }

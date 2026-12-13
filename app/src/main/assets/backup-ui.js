@@ -102,7 +102,7 @@ const backupSummary=(records)=>{
         storageIssue=false;
         index=landingCycleIndex(cycles,localDay());
         plan=cycles[index];
-        demo=false;tab='Today';
+        demo=false;tab='Today';tabHistory.length=0;
         if(sheet.open)sheet.close();
         dialog.close();
         render();
@@ -143,11 +143,17 @@ const backupSummary=(records)=>{
     if(sheet.open){document.querySelector('#cancel').click();return true;}
     const intro=document.querySelector('#welcome-intro');
     if(intro.open){intro.close();return true;}
+    if(tabHistory.length){tab=tabHistory.pop();window.scrollTo(0,0);render();return true;}
+    if(demo){exitSample();return true;}
     return false;
   };
   resumeSetupDraft();
   if(bridge){
-    const notify=()=>bridge.postMessage(JSON.stringify({action:'back',active:!!document.querySelector('dialog[open]')}));
+    const notify=()=>bridge.postMessage(JSON.stringify({action:'back',active:!!document.querySelector('dialog[open]')||tabHistory.length>0||demo}));
+    const theme=()=>bridge.postMessage(JSON.stringify({action:'theme',dark:document.documentElement.dataset.theme==='dark'}));
+    document.addEventListener('till-navigation',notify);
+    document.addEventListener('till-preferences',theme);
+    theme();
     for(const element of document.querySelectorAll('dialog'))new MutationObserver(notify).observe(element,{attributes:true,attributeFilter:['open']});
     notify();
   }

@@ -5,6 +5,7 @@ const preferences=(()=>{
   const systemTheme=matchMedia('(prefers-color-scheme: dark)');
   const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const root=document.documentElement;
+  let nativeDark=null;
   let state={appearance:'system',reducedMotion:false};
   try{
     const saved=JSON.parse(localStorage.getItem(key)||'{}');
@@ -13,10 +14,11 @@ const preferences=(()=>{
   }catch{/* A preference failure must never prevent opening a budget. */}
   const listen=(query,callback)=>query.addEventListener?query.addEventListener('change',callback):query.addListener(callback);
   function apply(){
-    root.dataset.theme=state.appearance==='system'?(systemTheme.matches?'dark':'light'):state.appearance;
+    root.dataset.theme=state.appearance==='system'?((nativeDark??systemTheme.matches)?'dark':'light'):state.appearance;
     root.dataset.reducedMotion=String(state.reducedMotion||systemMotion.matches);
     document.dispatchEvent(new Event('till-preferences'));
   }
+  window.tillSystemTheme=dark=>{nativeDark=dark===true;apply();};
   listen(systemTheme,apply);listen(systemMotion,apply);
   apply();
   function update(patch){

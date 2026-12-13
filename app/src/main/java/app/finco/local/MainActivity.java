@@ -2,6 +2,7 @@ package app.finco.local;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -28,11 +29,13 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
-    private static final int PAGE_BACKGROUND = 0xfff8f7f1;
+    private static final int LIGHT_BACKGROUND = 0xfff7f8fa;
+    private static final int DARK_BACKGROUND = 0xff111317;
     private static final int CREATE = 40, OPEN = 41;
     private static final int MAX_BYTES = 12 * 1024 * 1024;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
     private WebView web;
+    private FrameLayout frame;
     private String pendingExport;
     private boolean picking, modal;
     private BackRegistration back;
@@ -73,6 +76,7 @@ public class MainActivity extends Activity {
             JSONObject command = new JSONObject(message);
             String action = command.getString("action");
             if ("back".equals(action)) { setModal(command.getBoolean("active")); return; }
+            if ("theme".equals(action)) { applyTheme(command.getBoolean("dark")); return; }
             if (picking) return;
             boolean save = "save".equals(action);
             if (!save && !"open".equals(action)) return;
@@ -128,12 +132,41 @@ public class MainActivity extends Activity {
         setModal(false); files.shutdown(); super.onDestroy();
     }
 
+    private boolean systemDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void applyTheme(boolean dark) {
+        int color = dark ? DARK_BACKGROUND : LIGHT_BACKGROUND;
+        frame.setBackgroundColor(color);
+        web.setBackgroundColor(color);
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 :
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+
+    private void syncSystemTheme() {
+        if (web != null) web.evaluateJavascript("window.tillSystemTheme && window.tillSystemTheme("
+            + systemDark() + ")", null);
+    }
+
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        syncSystemTheme();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.tillResume && window.tillResume()", null);
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         // Shrink the WebView viewport instead of padding the WebView itself. This
         // also keeps fixed-position HTML (setup and intro) within the safe area.
-        FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(PAGE_BACKGROUND);
+        frame = new FrameLayout(this);
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 int handled = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
@@ -150,11 +183,9 @@ public class MainActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         web = new WebView(this);
-        web.setBackgroundColor(PAGE_BACKGROUND);
         frame.addView(web, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-        getWindow().setStatusBarColor(PAGE_BACKGROUND);
+        applyTheme(systemDark());
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -166,6 +197,9 @@ public class MainActivity extends Activity {
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                syncSystemTheme();
+            }
             @Override public WebResourceResponse shouldInterceptRequest(
                 WebView view, WebResourceRequest request
             ) {
