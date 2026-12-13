@@ -24,8 +24,11 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import androidx.webkit.WebViewAssetLoader;
 import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
+    private static final int PAGE_BACKGROUND = 0xfff8f7f1;
     private static final int CREATE = 40, OPEN = 41;
     private static final int MAX_BYTES = 12 * 1024 * 1024;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
@@ -127,14 +130,31 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        web = new WebView(this);
-        web.setOnApplyWindowInsetsListener((view, insets) -> {
+        // Shrink the WebView viewport instead of padding the WebView itself. This
+        // also keeps fixed-position HTML (setup and intro) within the safe area.
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(PAGE_BACKGROUND);
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                int handled = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                    | WindowInsets.Type.ime();
+                android.graphics.Insets safe = insets.getInsets(handled);
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return new WindowInsets.Builder(insets)
+                    .setInsets(handled, android.graphics.Insets.NONE)
+                    .setDisplayCutout(null)
+                    .build();
+            }
             view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
+        web = new WebView(this);
+        web.setBackgroundColor(PAGE_BACKGROUND);
+        frame.addView(web, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-        getWindow().setStatusBarColor(0xfff8f7f1);
+        getWindow().setStatusBarColor(PAGE_BACKGROUND);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -172,7 +192,8 @@ public class MainActivity extends Activity {
                     if (mainFrame && origin.equals(source.toString())) onMessage(message.getData());
                 });
         }
-        setContentView(web);
+        setContentView(frame);
+        frame.requestApplyInsets();
         web.loadUrl("https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/assets/index.html");
     }
 }
