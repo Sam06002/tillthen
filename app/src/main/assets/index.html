@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Till Then</title><link rel="stylesheet" href="style.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><small>Payday planner</small></header><p id="first-plan-success" class="sub" role="status"></p><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button><button type="button" class="text" id="export-budget" hidden>Export backup</button>
-<button type="button" class="text" id="import-budget">Got a backup? Restore it</button><p id="backup-notice" role="status"></p></footer></main>
+<button type="button" class="text" id="import-budget">Restore backup</button><p id="backup-notice" role="status"></p></footer></main>
 <dialog id="welcome-intro" aria-label="Welcome to Till Then">
   <div class="intro-frame">
     <video hidden id="intro-video" playsinline muted preload="none" poster="intro-poster.jpg" aria-hidden="true"></video>
@@ -14,7 +14,7 @@
   <div class="intro-controls">
     <button type="button" id="play-intro">Pause</button>
     <button type="button" id="leave-intro">Skip intro</button>
-    <button type="button" id="intro-create" hidden>Chalo, plan banate hain.</button>
+    <button type="button" id="intro-create" hidden>Start my plan</button>
     <button type="button" class="text" id="intro-video-fallback">Watch original video</button>
   </div>
 </dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file" accept=".ttbackup,application/octet-stream">

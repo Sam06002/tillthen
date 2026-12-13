@@ -219,7 +219,6 @@ function openSplit(){
 let firstRunShown=false;
 function render(){
   document.querySelector('#export-budget').hidden=!cycles.length&&!storageIssue;
-  document.querySelector('#import-budget').textContent=!plan&&!storageIssue?'Got a backup? Restore it':'Restore backup';
   if(storageIssue){
     app.innerHTML='<section class="empty" role="status"><h1>Couldn’t open your saved budget</h1>'+
       '<p>Your data hasn’t been erased. Close and reopen Till Then, or tap Try again. If it still won’t open, don’t clear app data or uninstall.</p></section>'+
@@ -231,23 +230,18 @@ function render(){
     const ringClass=firstRunShown?'':' ring-enter';
     firstRunShown=true;
     app.innerHTML=`<section class="first-run" aria-labelledby="first-run-title">
+      <h1 id="first-run-title">Make payday last.</h1>
+      <p class="first-sub">Know what you can spend until your next payday.</p>
       <div class="first-art">
-        <p class="first-example">Example</p>
         <svg class="first-ring${ringClass}" viewBox="0 0 120 120" role="img" aria-label="Example: 9 days to payday">
           <circle class="first-ring-track" cx="60" cy="60" r="51"/>
           <circle class="first-ring-fill" cx="60" cy="60" r="51" pathLength="100" transform="rotate(-90 60 60)"/>
-          <text x="60" y="66" text-anchor="middle">9</text>
-          <text class="ring-unit" x="60" y="83" text-anchor="middle">days to payday</text>
+          <text x="60" y="74" text-anchor="middle">9</text>
         </svg>
-        <div class="first-stickers" aria-hidden="true">
-          <span><small>Example</small>₹350 for her gift? Safe.</span>
-          <span><small>Example</small>Rent aa raha hai</span>
-        </div>
+        <div class="first-example" aria-hidden="true"><span>Example</span><strong>Days to payday</strong></div>
       </div>
-      <h1 id="first-run-title">Salary hits. Rent hits harder.</h1>
-      <p class="first-sub">Payday tak kitna kharch kar sakte ho? One number, one date.</p>
-      <div class="first-actions">${btn('Chalo, payday plan karte hain','new','primary')}${btn('Pehle sample dekho','demo')}</div>
-      <p class="first-trust">No account. No bank login. Nothing leaves your phone. Bas math.</p>
+      <div class="first-actions">${btn('Start my plan','new','primary')}${btn('Try a sample','demo','text')}</div>
+      <p class="first-trust">No account or bank login. Your data stays on this device.</p>
     </section>`;
     return;
   }

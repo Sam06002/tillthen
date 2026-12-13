@@ -8,10 +8,10 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const duration=12000;
   const beats=[
-    ['₹1,000','till the 7th. Pehla deadline.'],
-    ['₹800','kharch hua. ₹200 bacha.'],
-    ['₹200','aage chala gaya. Agle stretch mein jud gaya.'],
-    ['₹4,200','till the 15th. Ab bolo, kya lena hai?'],
+    ['₹1,000','To spend through the 7th.'],
+    ['₹800','Spent. ₹200 left.'],
+    ['₹200','Carried into your next spending period.'],
+    ['₹4,200','Now available through the 15th.'],
   ];
   let elapsed=0, started=null, pending=0, frame=-1, mode='live', complete=false;
   function draw(index){
@@ -24,6 +24,7 @@
     const label=complete?'Replay intro':paused?'Play intro':'Pause intro';
     play.textContent=label;toggle.setAttribute('aria-label',label);
     state.textContent=paused&&!complete?'Paused':'';
+    dialog.classList.toggle('intro-video-mode',mode==='video');
     toggle.hidden=complete||mode!=='live';
     play.hidden=mode==='summary';
     videoButton.hidden=mode==='summary';
@@ -54,7 +55,7 @@
     const returnFocus=document.activeElement===play||document.activeElement===toggle||document.activeElement===videoButton;
     pause();mode='summary';media.hidden=true;complete=true;
     scene.innerHTML='<div class="intro-phase intro-summary"><b>How it adds up</b><p>Example</p><ul>'+
-      beats.map(([amount,line])=>'<li>'+amount+' '+line+'</li>').join('')+'</ul></div>';
+      beats.map(([amount,line])=>'<li><strong>'+amount+'</strong>: '+line+'</li>').join('')+'</ul></div>';
     create.hidden=cycles.length>0;
     controls(true);
     if(returnFocus)dismiss.focus();

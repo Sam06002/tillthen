@@ -223,7 +223,7 @@ function openSetup(existing=false, resumed=null) {
       clearDraft();tab='Today';render();
       if(firstPlan){
         const success=document.querySelector('#first-plan-success');
-        success.textContent='Plan set. Payday, sorted.';
+        success.textContent='Your plan is ready.';
         setTimeout(()=>{success.textContent='';},7000);
       }
     }
