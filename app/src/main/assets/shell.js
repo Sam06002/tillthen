@@ -35,6 +35,8 @@ const preferences=(()=>{
   show.addEventListener('click',()=>{
     const state=preferences.get();
     appearance.value=state.appearance;reduced.checked=state.reducedMotion;notice.textContent='';
+    refreshBackupLabel();
+    document.querySelector('#vault-export').hidden=!cycles.length&&!storageIssue;
     settings.showModal();
   });
   function update(){
@@ -46,6 +48,33 @@ const preferences=(()=>{
   }
   appearance.addEventListener('change',update);reduced.addEventListener('change',update);
   document.querySelector('#preferences-close').onclick=()=>settings.close();
+  for(const [id,destination] of [['vault-export','export-budget'],['vault-restore','import-budget'],['vault-intro','replay-intro']]){
+    document.getElementById(id).onclick=()=>{settings.close();document.getElementById(destination).click();};
+  }
+  document.getElementById('vault-sample').onclick=()=>{
+    if(storageIssue){notice.textContent='Restore or recover your budget before opening a sample.';return;}
+    settings.close();showSample();
+  };
+  document.getElementById('vault-reset').onclick=()=>{
+    settings.close();
+    const panel=document.querySelector('#sheet'),form=panel.querySelector('form');
+    panel.querySelector('#title').textContent='Reset app data';
+    panel.querySelector('#fields').innerHTML='<p>This removes every plan and expense from this device. Export an encrypted backup first if you want to keep a copy.</p><label>Type RESET to confirm<input name="confirmReset" required autocomplete="off" spellcheck="false"></label>';
+    const error=panel.querySelector('#error');error.textContent='';
+    const submit=form.querySelector('.primary');submit.textContent='Reset data';
+    panel.addEventListener('close',()=>{submit.textContent='Save';},{once:true});
+    form.onsubmit=event=>{
+      event.preventDefault();
+      if(form.elements.confirmReset.value!=='RESET'){error.textContent='Type RESET exactly to continue.';return;}
+      try{storeCycles(localStorage,key,[]);}
+      catch{error.textContent='Could not reset. Your previous budget is intact.';return;}
+      for(const name of ['finco.cycles.v1',setupDraftKey,'tillthen.last-backup.v1','tillthen.preferences.v1']){
+        try{localStorage.removeItem(name);}catch{/* Current budget remains cleared. */}
+      }
+      location.reload();
+    };
+    panel.showModal();
+  };
   for(const sheet of [document.querySelector('#sheet'),document.querySelector('#backup-dialog'),settings]){
     const handle=document.createElement('button');
     handle.type='button';handle.className='bottom-handle';handle.setAttribute('aria-label','Close sheet');

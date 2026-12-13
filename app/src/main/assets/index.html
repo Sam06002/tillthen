@@ -19,13 +19,23 @@
   </div>
 </dialog><dialog id="sheet"><form id="form"><h2 id="title" tabindex="-1"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file" accept=".ttbackup,application/octet-stream">
 <dialog id="backup-dialog" aria-labelledby="backup-title"><form id="backup-form"><h2 id="backup-title"></h2><div id="backup-fields"></div><p id="backup-status" role="status"></p><div class="buttons"><button type="button" id="backup-close">Cancel</button><button id="backup-submit" class="primary">Continue</button></div></form></dialog>
+<div id="undo-notice" hidden><span id="undo-message" role="status"></span><button type="button" class="text" id="undo-action">Undo</button></div>
 <dialog id="preferences-dialog" aria-labelledby="preferences-title">
 <h2 id="preferences-title">Settings &amp; Vault</h2>
+<section class="panel" aria-label="Encrypted backups"><h2>Encrypted backup</h2>
+<p id="last-backup" data-status="tight">Last backed up: Never</p>
+<button type="button" id="vault-export">Export encrypted backup</button>
+<button type="button" id="vault-restore">Restore encrypted backup</button></section>
 <label class="pref-row">Appearance <select id="pref-appearance" name="appearance">
 <option value="system">System Default</option><option value="light">Light</option><option value="dark">Dark</option>
 </select></label>
 <label><input type="checkbox" id="pref-motion"> Reduce motion</label>
+<p class="sub">Indian rupees (₹) · Indian number format</p>
+<button type="button" id="vault-intro">Replay walkthrough</button>
+<button type="button" id="vault-sample">Explore sample plan</button>
+<button type="button" id="vault-reset">Reset app data</button>
+<details><summary>Privacy and version</summary><p>No account, internet access, or bank connection. Your plans stay on this device unless you export them.</p><p>Customer v1 development preview</p></details>
 <p id="pref-notice" role="status"></p>
 <button type="button" id="preferences-close">Done</button>
 </dialog>
-<script src="shell.js"></script><script src="backup.js"></script><script src="core.js"></script><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script><script src="backup-ui.js"></script></body></html>
+<script src="shell.js"></script><script src="backup.js"></script><script src="core.js"></script><script src="insights.js"></script><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script><script src="backup-ui.js"></script></body></html>

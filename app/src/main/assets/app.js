@@ -6,6 +6,7 @@ let cycles=[], storageIssue=false;
 try{cycles=readCycles(localStorage,key);}catch{storageIssue=true;}
 const tabs=['Today','Plan','Activity','Insights'];
 let index = cycles.length - 1, demo = false, tab = 'Today', plan = cycles[index];
+let pendingUndo=null,undoTimer=0;
 const pretty = d => new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const money = formatMoney;
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -71,6 +72,38 @@ function savePlan(candidate, position=index, sample=demo){
   sheet.close();
   render();
   return true;
+}
+function removeWithUndo(next,message){
+  const original=plan, position=index, sample=demo;
+  if(!savePlan(next))return;
+  pendingUndo={original,next,position,sample};
+  const notice=document.querySelector('#undo-notice');
+  document.querySelector('#undo-message').textContent=message;
+  notice.hidden=false;
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(clearUndo,12000);
+}
+function clearUndo(){
+  pendingUndo=null;
+  document.querySelector('#undo-notice').hidden=true;
+}
+document.querySelector('#undo-action').onclick=()=>{
+  const task=pendingUndo;
+  clearUndo();
+  if(!task||task.sample!==demo||(demo?plan:cycles[task.position])!==task.next)return;
+  if(!savePlan(task.original,task.position,task.sample))
+    document.querySelector('#backup-notice').textContent='Could not undo the change. Your current budget is intact.';
+};
+function showSample(){
+  clearUndo();demo=true;tab='Today';
+  plan={start:localDay(-3),payday:localDay(27),funds:5000000,reserve:1000000,
+    marks:[{name:'First week',date:localDay(3),amount:100000},{name:'Mid-cycle',date:localDay(11),amount:400000},{name:'Final budget',date:localDay(26),amount:3500000}],
+    expenses:[{name:'Lunch',date:localDay(),amount:18000,category:'Food'},{name:'Metro recharge',date:localDay(-1),amount:20000,category:'Transport'}]};
+  render();
+}
+function exitSample(){
+  clearUndo();demo=false;tab='Today';index=landingCycleIndex(cycles,localDay());plan=cycles[index];
+  render();
 }
 function cycleGap(start,payday,original=null){
   const others=cycles.filter(c=>c!==original);
@@ -234,7 +267,7 @@ function render(){
         </svg>
         <div class="first-example" aria-hidden="true"><span>Example</span><strong>Days to payday</strong></div>
       </div>
-      <div class="first-actions">${btn('Start my plan','new','primary')}${btn('Try a sample','demo','text')}</div>
+      <div class="first-actions">${btn('Set up my budget','new','primary')}${btn('Explore sample plan','demo','text')}</div>
       <p class="first-trust">No account or bank login. Your data stays on this device.</p>
     </section>`;
     return;
@@ -252,14 +285,15 @@ function render(){
   if(tab==='Today'){
     const handoff=closed&&!demo
       ? '<div class="home-actions">'+closedCycleAction(today)+
-        '<p class="sub">Your previous plan and expenses stay saved. This balance does not move into another cycle.</p></div>'
+        '<p class="sub">Your previous plan and expenses stay saved. Leftover money only carries into the new cycle if you add it.</p></div>'
       : '';
-    body='<h1 class="today-title">Today</h1><section class="hero'+(left<0?' over-budget':'')+'"><p class="hero-kicker">'+
+    body='<div class="cycle-meta"><span>'+dateRange(plan.start,shiftDay(plan.payday,-1))+'</span><span class="tag">On-device</span></div><h1 class="today-title">Today</h1><section class="hero'+(left<0?' over-budget':'')+'"><p class="hero-kicker">'+
       (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(left)+'</strong><p class="hero-deadline">'+
-      deadline+'</p>'+pace+(!closed?'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
+      deadline+'</p>'+pace+(!closed?todayDetails(plan,today,info):'')+(!closed?'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
       '</section>'+budgetHelp(plan,today,info,closed)+(!closed?
-        '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','text wide')+'</div>'+
-        '<div class="panel balance-explainer">'+rolloverDetails(info)+'</div>':
+        '<div class="home-actions today-dock">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','text wide')+'</div>'+
+        '<div class="panel balance-explainer">'+rolloverDetails(info)+'</div>'+periodStrip(plan,today,info)+
+        '<section aria-label="Recent activity"><div class="activity-title"><h2>Recent activity</h2>'+btn('See all','Activity','text')+'</div><div class="ledger-list">'+ledgerRows(today,{query:'',scope:'selected',type:'all',category:'all'},3)+'</div></section>':
         (handoff+(left>=0?btn('Open previous plan','Plan','wide'):'')));
   }else if(tab==='Plan'){
     body='<div class="row"><h1>Your plan</h1>'+(plan.incomes?btn('Edit plan details','setup-edit','text'):btn('Edit cycle','cycle','text'))+'</div>'+
@@ -279,18 +313,21 @@ function render(){
       planBudgetRows(plan,today,row);
     if(plan.openingLeftover)body+=row('Opening amount','Last cycle’s leftover',money(plan.openingLeftover));
     if(plan.incomes){
-      body+='<h2>Income & set-asides</h2>'+plan.incomes.map(x=>row(esc(x.source),pretty(x.date)+(x.note?' · '+esc(x.note):''),money(x.amount))).join('')+row('Savings','Set aside',money(plan.savings))+row('Investing','Set aside',money(plan.investment));
+      body+='<h2>Income</h2>'+plan.incomes.map(x=>row(esc(x.source),pretty(x.date)+(x.note?' · '+esc(x.note):''),money(x.amount))).join('')+
+        '<div class="row"><h2>Set-asides</h2>'+(!closed?btn('Add set-aside','aside','text'):'')+'</div>'+
+        '<p class="sub">Planning markers only. Till Then never moves real money.</p>'+
+        row('Savings','Set aside',money(plan.savings))+row('Investing','Set aside',money(plan.investment))+
+        (plan.fixedBills?row('Fixed bills','Set aside',money(plan.fixedBills)):'')+
+        (plan.setAsides||[]).map((x,i)=>btn(esc(x.name)+' · '+money(x.amount),'aside-'+i,'list-action')).join('');
     }
+    body+='<p class="sub">'+money(planRemaining(plan))+' unallocated in this plan.</p>';
     if(!demo){body+=btn('Start another pay cycle','new','wide');if(cycles.length>1)body+='<h2>Pay cycles</h2>'+cycles.map((p,i)=>btn(pretty(p.start)+(i===index?' · Selected':''),'select-'+i,'wide')).join('');}
   }else if(tab==='Insights'){
-    body='<h1>Insights</h1><p class="sub">Spending trends are not available in this preview.</p>';
+    body=renderInsights(today);
   }else{
-    body='<h1>Activity</h1>'+(closed&&!demo
-      ?closedCycleAction(today)+btn('Log a missed expense','missed','wide')+
-        '<p class="sub">Choose the date you paid, through '+shortDate(shiftDay(plan.payday,-1))+'.</p>'
-      :btn('＋ Log an expense','expense','primary wide'))+(plan.expenses.length?plan.expenses.map((e,i)=>({...e,i})).sort((a,b)=>b.date.localeCompare(a.date)||b.i-a.i).map(e=>'<button class="list-action row" data-action="expense-'+e.i+'"><span><b>'+esc(e.name)+'</b><br>'+pretty(e.date)+'</span><b>'+money(e.amount)+'</b></button>').join(''):'<p>Your expenses will appear here.</p>');
+    body=renderActivity(today,closed);
   }
-  app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample plan</span>'+btn('Create my plan','new','text')+'</div>':'')+'<nav>'+tabs.map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
+  app.innerHTML=(demo?'<div class="demo"><span class="tag">Sample Mode</span>'+btn(cycles.length?'Exit sample':'Exit to start your plan','sample-exit','text')+'</div>':'')+'<nav>'+tabs.map(t=>'<button aria-current="'+(t===tab?'page':'false')+'" data-action="'+t+'">'+t+'</button>').join('')+'</nav>'+body;
 }
 function field(name,label,type,value='',attrs='',required=true){
   return '<label>'+label+'<input '+(required?'required ':'')+'name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
@@ -314,7 +351,7 @@ function editExtra(i){
     savePlan({...plan,extras});
   };
   document.querySelector('#remove-extra')?.addEventListener('click',()=>{
-    if(sheet.open)save(plan.extras.filter((_,j)=>j!==i));
+    if(sheet.open)removeWithUndo({...plan,extras:plan.extras.filter((_,j)=>j!==i)},'Extra income deleted.');
   });
   form.onsubmit=event=>{
     event.preventDefault();
@@ -334,6 +371,32 @@ function editExtra(i){
   sheet.showModal();
   form.elements.amount.focus();
 }
+function editSetAside(i){
+  if(!plan.incomes)return;
+  const item=(plan.setAsides||[])[i];
+  const error=document.querySelector('#error');
+  document.querySelector('#title').textContent=item?'Edit set-aside':'Add set-aside';
+  document.querySelector('#fields').innerHTML=field('name','Name','text',item?.name||'','maxlength="60"')+
+    amt('amount','Amount',item?.amount)+(item?'<button type="button" class="text" id="remove-aside">Remove set-aside</button>':'');
+  error.textContent='';
+  const apply=(entry)=>{
+    const rows=[...(plan.setAsides||[])];
+    if(item){if(entry)rows[i]=entry;else rows.splice(i,1);}
+    else if(entry)rows.push(entry);
+    const next={...plan,setAsides:rows};
+    next.reserve=next.savings+next.investment+fixedReserve(next);
+    if(planRemaining(next)<0){error.textContent='That would use money already allocated to spending budgets. Lower a budget first.';return;}
+    savePlan(next);
+  };
+  document.querySelector('#remove-aside')?.addEventListener('click',()=>apply(null));
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const name=form.elements.name.value.trim(),amount=Math.round(Number(form.elements.amount.value)*100);
+    if(!name||!Number.isSafeInteger(amount)||amount<=0){error.textContent='Enter a name and a positive amount.';return;}
+    apply({name,amount});
+  };
+  sheet.showModal();
+}
 function showPurchasePreview(){
   const amount=form.elements.amount, date=form.elements.date;
   const out=document.querySelector('#purchase-result');
@@ -342,8 +405,12 @@ function showPurchasePreview(){
     const info=date.value===today&&amount.validity.valid
       ? purchasePreview(plan,today,Math.round(Number(amount.value)*100)):null;
     let message='';
+    let level='';
     if(info){
       const {end,left,days,rollsForward}=info;
+      const remaining=daysAndPace(date.value,end,left).paisePerDay;
+      const initial=initialPace(plan,todayBudget(plan,today));
+      level=left<0?'over':initial&&remaining<0.6*initial?'tight':'';
       if(left<0)message=money(-left)+' over your budget through '+shortDate(end)+'. '+
         (rollsForward?'This shortfall reduces your next budget.':'This is your last budget before payday.');
       else if(left===0)message='Nothing left to spend through '+shortDate(end)+'.';
@@ -353,7 +420,8 @@ function showPurchasePreview(){
       }
     }
     out.textContent=message;
-    out.classList.toggle('preview-over',Boolean(info&&info.left<0));
+    out.dataset.status=level;
+    out.classList.toggle('preview-over',level==='over');
   };
   amount.addEventListener('input',update);
   date.addEventListener('input',update);
@@ -370,7 +438,11 @@ function edit(kind,i){
     title=missed?'Log a missed expense':(item?'Edit ': 'Add ')+(mark?'milestone':'expense');
     fields=mark
       ? field('name','Milestone name','text',item?.name||'','maxlength="60"')+field('date','Stretch ends on','date',item?.date||plan.start)+amt('amount','Budget for this stretch',item?.amount)
-      : amt('amount','Amount',item?.amount)+(preview?'<div class="purchase-preview"><span>What if you spend this today?</span><div id="purchase-result" role="status" aria-atomic="true"></div><small>Based on what you’ve logged. Nothing is added until you save.</small></div>':'')+field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+field('date','Date paid','date',item?.date||(missed?'':localDay()),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"');
+      : amt('amount','Amount',item?.amount)+(preview?'<div class="purchase-preview"><span>What if you spend this today?</span><div id="purchase-result" role="status" aria-atomic="true"></div><small>Based on what you’ve logged. Nothing is added until you save.</small></div>':'')+
+        '<details class="expense-details"'+(item||missed?' open':'')+'><summary>Category, note and date</summary><label>Category<select name="category"><option value="">Uncategorized</option>'+
+        expenseCategories.map(category=>'<option'+(item?.category===category?' selected':'')+'>'+category+'</option>').join('')+'</select></label>'+
+        field('name','Note (optional)','text',item?.name==='Expense'?'':item?.name||'','maxlength="60"',false)+
+        field('date','Date paid','date',item?.date||(missed?'':localDay()),'min="'+esc(plan.start)+'" max="'+esc([localDay(),shiftDay(plan.payday,-1)].sort()[0])+'"')+'</details>';
   }else{
     item=kind==='cycle'?plan:null;title=item?'Edit pay cycle':'New pay cycle';
     fields=field('start','Cycle starts','date',item?.start||localDay())+field('payday','Next payday','date',item?.payday||localDay(30))+amt('funds','Money available at start',item?.funds)+amt('reserve','Amount to save',item?.reserve??0);
@@ -379,13 +451,16 @@ function edit(kind,i){
   document.querySelector('#fields').innerHTML=fields+(item&&['expense','mark'].includes(kind)?'<button type="button" id="remove" class="text">Delete '+kind.replace('mark','milestone')+'</button>':'');
   const err=document.querySelector('#error');err.textContent='';
   if(preview)showPurchasePreview();
+  const expenseDetails=form.querySelector('.expense-details');
+  if(expenseDetails)expenseDetails.addEventListener('invalid',()=>{expenseDetails.open=true;},true);
   const remove=document.querySelector('#remove');
   if(remove)remove.onclick=()=>{
     if(!sheet.open)return;
     const next=JSON.parse(JSON.stringify(plan));
     if(kind==='mark'&&next.marks[i+1])next.marks[i+1].amount+=next.marks[i].amount;
     (kind==='mark'?next.marks:next.expenses).splice(i,1);
-    savePlan(kind==='mark'?ensureFinalBudget(next,0):next);
+    if(kind==='expense')removeWithUndo(next,'Expense deleted.');
+    else savePlan(ensureFinalBudget(next,0));
   };
   form.onsubmit=e=>{
     e.preventDefault();const d=Object.fromEntries(new FormData(form));
@@ -398,6 +473,7 @@ function edit(kind,i){
       }
       if(kind==='mark'&&!entry.name){err.textContent='Enter a milestone name.';return;}
       if(!entry.name)entry.name='Expense';
+      if(kind==='expense'&&expenseCategories.includes(d.category))entry.category=d.category;
       if(i==null)list.push(entry);else list[i]=entry;
     }else Object.assign(p,{start:d.start,payday:d.payday,funds:Math.round(Number(d.funds)*100),reserve:Math.round(Number(d.reserve)*100)});
     p.marks.sort((a,b)=>a.date.localeCompare(b.date));
@@ -433,16 +509,32 @@ app.onclick=e=>{
     if(current>=0){index=current;plan=cycles[index];tab='Today';}
   }else if(action==='split'){openSplit();return;}
   else if(action==='spread'){openSpread();return;}
-  else if(action==='demo'){
-    demo=true;plan={start:localDay(-3),payday:localDay(27),funds:2000000,reserve:500000,marks:[{name:'First week',date:localDay(3),amount:100000},{name:'Mid-cycle',date:localDay(11),amount:400000},{name:'Final budget',date:localDay(26),amount:1000000}],expenses:[{name:'Lunch',date:localDay(),amount:18000},{name:'Metro recharge',date:localDay(-1),amount:20000}]};
+  else if(action==='demo'){showSample();return;}
+  else if(action==='sample-exit'){exitSample();return;}
+  else if(action.startsWith('ledger:')){
+    const [,cycle,kind,n]=action.split(':');
+    if(!demo){index=Number(cycle);plan=cycles[index];}
+    if(kind==='extra')editExtra(Number(n));else edit('expense',Number(n));
+    return;
   }else{
     const [kind,n]=action.split('-');
     if(kind==='select'){index=Number(n);plan=cycles[index];}
+    else if(kind==='aside'){editSetAside(n===undefined?null:Number(n));return;}
     else if(kind==='extra'){editExtra(n===undefined?null:Number(n));return;}
     else{edit(kind,n===undefined?null:Number(n));return;}
     if(plan)plan=ensureFinalBudget(plan);
   }render();
 };
+function refreshLedger(event){
+  if(tab!=='Activity')return;
+  const field=event.target;
+  if(field.id==='ledger-query')ledgerFilter.query=field.value;
+  else if(field.dataset.ledger)ledgerFilter[field.dataset.ledger]=field.value;
+  else return;
+  document.querySelector('#ledger-results').innerHTML=ledgerRows(localDay(),ledgerFilter);
+}
+app.addEventListener('input',refreshLedger);
+app.addEventListener('change',refreshLedger);
 cycles=cycles.map(p=>ensureFinalBudget(p));
 index=landingCycleIndex(cycles,localDay());
 plan=cycles[index];

@@ -5,7 +5,7 @@
   const replay=document.querySelector('#replay-intro'), create=document.querySelector('#intro-create');
   const toggle=document.querySelector('#intro-toggle'), state=document.querySelector('#intro-state');
   const scene=document.querySelector('#intro-scene'), videoButton=document.querySelector('#intro-video-fallback');
-  const duration=12000;
+  const duration=16800;
   const beats=[
     ['₹1,000','To spend through the 7th.'],
     ['₹800','Spent. ₹200 left.'],

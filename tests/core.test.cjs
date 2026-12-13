@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {budget,todayBudget,closingAmount,landingCycleIndex,formatMoney,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
+const {budget,cycleSummary,ledgerEntries,todayBudget,closingAmount,landingCycleIndex,formatMoney,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
 const date=n=>'2026-12-'+String(n).padStart(2,'0');
 const plan={start:date(1),payday:date(16),funds:600000,reserve:100000,marks:[
   {name:'Week one',date:date(7),amount:100000},{name:'Next',date:date(15),amount:400000}
@@ -142,4 +142,31 @@ test('Active cycle takes over on its start date; a future cycle never becomes th
   assert.equal(landingCycleIndex([following,plan],date(8)),1);
   assert.equal(landingCycleIndex([following,plan],date(16)),0);
   assert.equal(landingCycleIndex([following],date(15)),-1);
+});
+
+test('Insights compare money actually available against dated spend and categorize old entries',()=>{
+  const p={...plan,expenses:[{...plan.expenses[0],category:'Food'},{date:date(9),amount:17051}],
+    extras:[{date:date(9),amount:2350}]};
+  const day8=cycleSummary(p,date(8));
+  assert.equal(day8.spendable,500000);assert.equal(day8.spent,80000);
+  assert.deepEqual(day8.categories,[['Food',80000]]);
+  const closed=cycleSummary(p,date(17));
+  assert.equal(closed.dayShare,1);assert.equal(closed.spendable,502350);
+  assert.deepEqual(closed.categories,[['Food',80000],['Uncategorized',17051]]);
+});
+test('Ledger filters include matching income, preserve duplicate expenses, and separate past cycles',()=>{
+  const p={...plan,expenses:[plan.expenses[0],{...plan.expenses[0]}],
+    extras:[{date:date(8),amount:1000,note:'Side job'}]};
+  const f={scope:'all',type:'all',category:'all',query:''};
+  assert.equal(ledgerEntries([p],0,date(8),f).length,3);
+  assert.equal(ledgerEntries([p],0,date(8),{...f,type:'extra',query:'side'}).length,1);
+  assert.equal(ledgerEntries([p],0,date(8),{...f,scope:'past'}).length,0);
+  assert.deepEqual(ledgerEntries([p],0,date(16),{...f,scope:'past',type:'expense'}).map(x=>x.entryIndex),[1,0]);
+});
+test('Named set-asides are validated without changing older savings records',()=>{
+  const p={...plan,savings:42000,investment:40000,fixedBills:8000,
+    incomes:[{date:date(1),amount:600000}],setAsides:[{name:'SIP',amount:10000}]};
+  assert.deepEqual(decodeCycles([p]),[p]);
+  assert.throws(()=>decodeCycles([{...p,setAsides:[{name:'Bad',amount:-1}]}]));
+  assert.throws(()=>decodeCycles([{...p,reserve:99999}]));
 });

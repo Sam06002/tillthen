@@ -2,10 +2,12 @@
 const validDate = d => typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
   !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
 const validMoney = n => Number.isSafeInteger(n)&&n>=0;
+const fixedReserve = p => (p.fixedBills??0)+(p.setAsides||[]).reduce((n,x)=>n+x.amount,0);
 const validEntries = a => Array.isArray(a)&&a.every(x=>x&&validDate(x.date)&&validMoney(x.amount));
 function decodeCycles(data, legacy=false){
   if(!Array.isArray(data)||data.some(p=>!p||!validDate(p.start)||!validDate(p.payday)||p.start>=p.payday||
-    !validMoney(p.funds)||!validMoney(p.reserve)||!validEntries(p.marks)||!validEntries(p.expenses)||
+    !validMoney(p.funds)||!validMoney(p.reserve)||!validMoney(p.fixedBills??0)||
+    (p.setAsides!=null&&(!Array.isArray(p.setAsides)||p.setAsides.some(x=>!x||typeof x.name!=='string'||!x.name.trim()||x.name.length>60||!validMoney(x.amount))))||!validEntries(p.marks)||!validEntries(p.expenses)||
     (p.extras!=null&&!validEntries(p.extras))||
     (p.incomes!=null&&(!validEntries(p.incomes)||!validMoney(p.savings)||!validMoney(p.investment)))))
     throw new Error('Invalid budget data');
@@ -19,7 +21,7 @@ function decodeCycles(data, legacy=false){
         p.marks.some((m,j)=>j>0&&m.date<=p.marks[j-1].date) ||
         total(p.marks)>p.funds-p.reserve || (i>0&&p.start<sorted[i-1].payday) ||
         !validMoney(total(p.expenses)) || !validMoney(p.funds+total(p.extras||[])) ||
-        (p.incomes && (p.reserve!==p.savings+p.investment||p.funds!==total(p.incomes)+(p.openingLeftover||0))))
+        (p.incomes && (p.reserve!==p.savings+p.investment+fixedReserve(p)||p.funds!==total(p.incomes)+(p.openingLeftover||0))))
         throw Error('Inconsistent budget data');
     }
     return data;
@@ -122,6 +124,38 @@ function storeCycles(storage, key, records) {
   storage.setItem(key, JSON.stringify(records));
 }
 
+// Pure statistics: dates are inclusive up to the day before payday.
+function cycleSummary(plan,day){
+  const end=shiftDay(plan.payday,-1), through=day<end?day:end;
+  const totalDays=dayCount(plan.start,end), elapsed=Math.max(0,dayCount(plan.start,through));
+  const spent=budget(plan,through).spent, spendable=plan.funds-plan.reserve+extraThrough(plan,through);
+  const dayShare=elapsed/totalDays, spendShare=spendable>0?spent/spendable:spent>0?1:0;
+  const paceDelta=Math.floor(spendable*dayShare)-spent;
+  const categories=new Map();
+  for(const entry of plan.expenses)if(entry.date<=through){
+    const name=expenseCategories.includes(entry.category)?entry.category:'Uncategorized';
+    categories.set(name,(categories.get(name)||0)+entry.amount);
+  }
+  return {spent,spendable,dayShare,spendShare,paceDelta,categories:[...categories].sort((a,b)=>b[1]-a[1])};
+}
+const expenseCategories=['Food','Transport','Bills','Shopping','Health','Other'];
+function ledgerEntries(records,selected,day,filters){
+  const query=filters.query.trim().toLocaleLowerCase();
+  return records.flatMap((cycle,cycleIndex)=>{
+    const closed=cycle.payday<=day;
+    if(filters.scope==='selected'&&cycleIndex!==selected)return [];
+    if(filters.scope==='current'&&!(cycle.start<=day&&!closed)||filters.scope==='past'&&!closed)return [];
+    return [['expense',cycle.expenses],['extra',cycle.extras||[]]].flatMap(([type,items])=>
+      items.map((entry,entryIndex)=>({entry,entryIndex,type,cycle,cycleIndex}))
+    );
+  }).filter(({entry,type})=>{
+    if(filters.type!=='all'&&filters.type!==type)return false;
+    if(filters.category!=='all'&&(type!=='expense'||(entry.category||'Uncategorized')!==filters.category))return false;
+    const raw=(entry.amount/100).toString();
+    const money=formatMoney(entry.amount);
+    return !query||[entry.name,entry.note,entry.source,entry.category,raw,money].some(x=>String(x??'').toLocaleLowerCase().includes(query));
+  }).sort((a,b)=>b.entry.date.localeCompare(a.entry.date)||b.entryIndex-a.entryIndex||Number(b.cycleIndex===selected)-Number(a.cycleIndex===selected));
+}
 if (typeof module === 'object') module.exports = {
-  budget, todayBudget, closingAmount, planRemaining, activeCycleIndex, landingCycleIndex, formatMoney, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
+  budget, cycleSummary, ledgerEntries, expenseCategories, todayBudget, closingAmount, planRemaining, activeCycleIndex, landingCycleIndex, formatMoney, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
 };
