@@ -75,7 +75,6 @@ body dialog:is(#sheet,#backup-dialog,#preferences-dialog) {
 body dialog::backdrop {background:var(--sheet-backdrop);backdrop-filter:blur(5px)}
 .bottom-handle {display:block;border:0;padding:0;width:100%;background:transparent;touch-action:none}
 .bottom-handle::after {content:"";display:block;width:32px;height:4px;border-radius:4px;margin:auto;background:var(--text-muted)}
-body .setup-mode .buttons {background:var(--bg-surface);border-color:var(--line)}
 body #preferences-dialog .pref-row {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 body #preferences-dialog label:has(input) {display:flex;align-items:center;gap:8px}
 body #preferences-dialog input[type=checkbox] {width:24px;margin:0}
@@ -142,3 +141,32 @@ body .plan-heading {flex-wrap:wrap}
 body .plan-heading > button {max-width:100%;overflow-wrap:anywhere}
 .balance-updated {animation:balance-appear .22s ease-out both}
 @keyframes balance-appear {from {opacity:.65;transform:translateY(2px)}}
+
+/* Keep real layout space for the controls; don't pin them over the scroll pane. */
+#sheet:has(form[data-setup])[open] {
+  display:flex;flex-direction:column;overflow:hidden;height: min(92%, 760px);
+  max-height:100%;padding:0 20px calc(18px + env(safe-area-inset-bottom,0px));
+}
+#sheet:has(form[data-setup])[open] > .bottom-handle {flex:0 0 44px}
+#sheet form[data-setup] {display:flex;flex-direction:column;min-height:0;flex:1;margin:0}
+#sheet form[data-setup] .sheet-content {
+  flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+  padding:0 3px 8px;scroll-padding:8px;overflow-wrap:anywhere;
+}
+#sheet form[data-setup] #title {margin-top:8px}
+#sheet form[data-setup] .buttons {
+  flex:none;flex-wrap:wrap;position:static;padding:10px 0 0;margin:0;
+  background:var(--bg-surface);border-top:1px solid var(--line);
+}
+#sheet form[data-setup] .buttons .primary {flex:1;min-width:min(100%,8ch)}
+#sheet form[data-setup] #cancel {color:var(--text-primary);background:var(--bg-surface-elevated)}
+#sheet form[data-setup] .setup-amount input {
+  background:var(--bg-surface-elevated);color:var(--text-primary);
+  font-size:1.85rem;font-weight:700;padding:12px;
+}
+@media(max-width:480px) {
+  #sheet:has(form[data-setup])[open] {width:100%;max-width:none;height:100%;border-radius:0}
+}
+@media(max-height:420px) {
+  #sheet:has(form[data-setup])[open] > .bottom-handle {display:none}
+}

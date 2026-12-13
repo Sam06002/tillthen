@@ -21,6 +21,45 @@ const {tmpdir}=require('node:os');
   }
   async function retry(p){await p.evaluate(()=>Storage.prototype.setItem=origWrite);}
   try{
+    for(const colorScheme of ['light','dark']){
+      const context=await browser.newContext({colorScheme,viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+      const page=await context.newPage();
+      await page.goto(url);await click(page,'Set up my budget');
+      const sheet=page.locator('#sheet'), cancel=page.locator('#cancel'), next=page.locator('#form .primary');
+      const assertFooter=async()=>{
+        const bounds=await next.boundingBox();
+        const cancelBounds=await cancel.boundingBox();
+        assert.ok(bounds&&cancelBounds);
+        assert.ok(bounds.y+bounds.height<=page.viewportSize().height-16);
+        assert.ok(cancelBounds.y+cancelBounds.height<=page.viewportSize().height-16);
+        assert.ok(bounds.height>=44&&cancelBounds.height>=44);
+        const theme=await sheet.evaluate(el=>{
+          const actions=el.querySelector('.buttons'), input=el.querySelector('.setup-amount input');
+          const styles=getComputedStyle(el);
+          return [getComputedStyle(actions).backgroundColor,styles.backgroundColor,
+            getComputedStyle(input).backgroundColor,styles.getPropertyValue('--bg-surface-elevated'),
+            getComputedStyle(actions.querySelector('#cancel')).color,styles.color];
+        });
+        assert.equal(theme[0],theme[1]);
+        assert.equal(theme[4],theme[5]);
+        if(colorScheme==='dark')assert.equal(theme[2],'rgb(36, 40, 50)');
+      };
+      await assertFooter();
+      await page.locator('#setup-details summary').click();
+      await page.addStyleTag({content:'html{font-size:32px}'});
+      // WebView's native wrapper resizes the viewport when the IME appears.
+      await page.setViewportSize({width:320,height:320});
+      await assertFooter();
+      assert.equal(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+      const content=sheet.locator('.sheet-content');
+      assert.ok(await content.evaluate(el=>el.scrollHeight>el.clientHeight));
+      const before=await next.boundingBox();
+      await content.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      assert.deepEqual(await next.boundingBox(),before);
+      await click(page,'Cancel');
+      assert.equal(await sheet.isVisible(),false);
+      await context.close();
+    }
     const welcomeContext=await browser.newContext({viewport:{width:320,height:700}});
     const welcome=await welcomeContext.newPage();
     await welcome.clock.install();

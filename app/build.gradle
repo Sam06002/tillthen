@@ -1,4 +1,5 @@
 plugins { id 'com.android.application' version '8.10.1' }
+def setupLayoutTest = providers.gradleProperty('setupLayoutTest').isPresent()
 android {
     namespace 'app.finco.local'
     compileSdk 36
@@ -12,9 +13,9 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix '.preview'
+            applicationIdSuffix (setupLayoutTest ? '.setuptest' : '.preview')
             versionNameSuffix '-preview'
-            manifestPlaceholders = [appLabel: 'Till Then Preview']
+            manifestPlaceholders = [appLabel: setupLayoutTest ? 'Till Then Setup Test' : 'Till Then Preview']
         }
     }
 }

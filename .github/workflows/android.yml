@@ -23,13 +23,21 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "$sdkmanager" ]]; then sdkmanager="$(command -v sdkmanager)"; fi
           "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;35.0.0'
-      - run: ./gradlew --no-daemon assembleDebug
+      - name: Build debug APK
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$GITHUB_REF_NAME" == dev/setup-footer ]]; then args+=(-PsetupLayoutTest); fi
+          ./gradlew --no-daemon assembleDebug "${args[@]}"
       - name: Verify the APK is offline and uses the isolated preview package
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/debug/app-debug.apk
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
-          "$aapt" dump badging "$apk" | grep -F "package: name='app.finco.local.preview'" > /dev/null
+          package=app.finco.local.preview
+          if [[ "$GITHUB_REF_NAME" == dev/setup-footer ]]; then package=app.finco.local.setuptest; fi
+          badging=$("$aapt" dump badging "$apk")
+          grep -F "package: name='$package'" <<< "$badging" > /dev/null
           permissions=$("$aapt" dump permissions "$apk")
           if grep -F "android.permission.INTERNET" <<< "$permissions"; then exit 1; fi
       - name: Upload debug APK for beta testing
