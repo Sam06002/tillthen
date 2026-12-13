@@ -300,7 +300,9 @@ function editExtra(i){
   const save=extras=>{
     savePlan({...plan,extras});
   };
-  document.querySelector('#remove-extra')?.addEventListener('click',()=>save(plan.extras.filter((_,j)=>j!==i)));
+  document.querySelector('#remove-extra')?.addEventListener('click',()=>{
+    if(sheet.open)save(plan.extras.filter((_,j)=>j!==i));
+  });
   form.onsubmit=event=>{
     event.preventDefault();
     const d=Object.fromEntries(new FormData(form)),amount=Math.round(Number(d.amount)*100);
@@ -366,6 +368,7 @@ function edit(kind,i){
   if(preview)showPurchasePreview();
   const remove=document.querySelector('#remove');
   if(remove)remove.onclick=()=>{
+    if(!sheet.open)return;
     const next=JSON.parse(JSON.stringify(plan));
     if(kind==='mark'&&next.marks[i+1])next.marks[i+1].amount+=next.marks[i].amount;
     (kind==='mark'?next.marks:next.expenses).splice(i,1);
@@ -399,6 +402,13 @@ function edit(kind,i){
   sheet.showModal();
   if(kind==='expense')form.elements.amount.focus();
 }
+// A successful save closes the sheet synchronously. Ignore late submit events
+// for that closed sheet, but leave the form retryable if storage failed.
+form.addEventListener('submit', event=>{
+  if(sheet.open)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+},true);
 document.querySelector('#cancel').onclick=()=>sheet.close();
 app.onclick=e=>{
   const action=e.target.closest('button')?.dataset.action;if(!action)return;

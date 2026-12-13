@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {budget,purchasePreview,readCycles,storeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
+const {budget,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
 const date=n=>'2026-12-'+String(n).padStart(2,'0');
 const plan={start:date(1),payday:date(16),funds:600000,reserve:100000,marks:[
   {name:'Week one',date:date(7),amount:100000},{name:'Next',date:date(15),amount:400000}
@@ -62,4 +62,26 @@ test('Preview handles a zero balance, carry-forward shortfall, received extras a
     assert.equal(purchasePreview(plan,date(7),amount),null);
   assert.equal(purchasePreview(plan,date(16),100),null);
   assert.equal(purchasePreview(plan,'',100),null);
+});
+
+test('A historical correction updates rollover in exact paise without touching the next cycle',()=>{
+  const prior={...plan,expenses:[{name:'Lunch',date:date(7),amount:80001}],
+    extras:[{date:date(7),amount:1049},{date:date(8),amount:1050}]};
+  const next={start:date(16),payday:date(31),funds:210005,reserve:10000,
+    marks:[{name:'Next payday',date:date(30),amount:200005}],expenses:[]};
+  const corrected={...prior,expenses:[{...prior.expenses[0],amount:120002}]};
+  assert.equal(budget(prior,date(8)).left,422098);
+  assert.equal(budget(corrected,date(8)).left,382097);
+  assert.equal(budget(corrected,date(16)).left,382097);
+  assert.equal(budget(next,date(16)).left,200005);
+  assert.deepEqual(decodeCycles([corrected,next]),[corrected,next]);
+});
+
+test('An explicit opening leftover is counted once, not on top of the stored pool',()=>{
+  const next={start:date(16),payday:date(31),funds:215005,reserve:10000,
+    incomes:[{date:date(16),amount:210005}],openingLeftover:5000,savings:10000,investment:0,
+    marks:[{name:'Next payday',date:date(30),amount:205005}],expenses:[]};
+  const data=decodeCycles(JSON.parse(JSON.stringify([next])))[0];
+  assert.equal(budget(data,date(16)).left,205005);
+  assert.equal(purchasePreview(data,date(16),1).left,205004);
 });
