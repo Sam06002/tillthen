@@ -267,7 +267,7 @@ function render(){
       (left<0?'Over budget':closed?'Left at cycle end':'Left to spend')+'</p><strong>'+money(Math.abs(left))+'</strong><p class="hero-deadline">'+
       deadline+'</p>'+pace+(!closed?'<div class="track" aria-hidden="true"><span style="width:'+progress+'%"></span></div>':'')+
       '</section>'+budgetHelp(plan,today,info,closed)+(!closed?
-        '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','wide')+'</div>'+
+        '<div class="home-actions">'+btn('Log an expense','expense','primary wide')+btn('Add extra income','extra','text wide')+'</div>'+
         '<div class="panel balance-explainer">'+rolloverDetails(info)+'</div>':
         (handoff+(left>=0?btn('Open previous plan','Plan','wide'):'')));
   }else if(tab==='Plan'){

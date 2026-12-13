@@ -136,3 +136,28 @@ main:has(.first-run) .app-footer{margin-top:.35rem}
 #welcome-intro:not(.intro-video-mode) #intro-create{background:#183e30;color:white;border-color:#183e30}
 #welcome-intro:not(.intro-video-mode) .intro-controls #leave-intro{background:transparent;color:#173b2c}
 #welcome-intro:not(.intro-video-mode) #intro-toggle:focus-visible{outline-color:#173b2c}
+
+/* Quiet balance card and amount-first setup. */
+.hero{background:#fff;color:#173b2c;border:1px solid #dbe3d8;box-shadow:none}
+.hero strong{color:#173b2c}
+.hero .hero-kicker,.hero .pace{color:#43594e}
+.hero .track{background:#e5eee2;height:6px}
+.hero .track span{background:#4c805e}
+.hero.over-budget{background:#f9eee7;border-color:#ead7cb;color:#633b2b}
+.hero.over-budget strong,.hero.over-budget .hero-kicker,.hero.over-budget .pace{color:#633b2b}
+.home-actions .primary{box-shadow:none}
+.panel.balance-explainer{padding:0 5px;background:transparent;border-radius:0;border-top:1px solid #dbe3d8}
+#sheet:has(form[data-setup]){padding:22px;max-height:92dvh}
+#sheet form[data-setup] .buttons{position:sticky;bottom:-22px;z-index:1;background:#fafaf4;padding:10px 0 12px;border-top:1px solid #dbe3d8;flex-wrap:wrap}
+#sheet form[data-setup] .buttons .primary{flex:1}
+#sheet form[data-setup] .setup-amount input{background:#edf2e8;border-color:#c5d3c2;font-size:1.85rem;font-weight:700;color:#173b2c;padding:12px}
+#setup-details{margin:12px 0}
+#setup-details summary{cursor:pointer;padding:13px 0;font-weight:600}
+#setup-details[open]{border-top:1px solid #dbe3d8}
+#sheet form[data-setup] #setup-details .income-entry{border:0;padding:0;min-inline-size:0}
+#sheet form[data-setup] #setup-details .income-entry+ .income-entry{margin-top:12px;border-top:1px solid #dbe3d8}
+@media(max-width:480px){
+  #sheet:has(form[data-setup]){width:100%;max-width:none;max-height:100%;height:100%;height:100dvh;margin:0;border-radius:0}
+  #sheet form[data-setup]{min-height:100%;display:flex;flex-direction:column}
+  #sheet form[data-setup] #fields{flex:1}
+}

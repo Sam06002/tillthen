@@ -79,6 +79,31 @@ const {tmpdir}=require('node:os');
     assert.equal(await p.locator('#intro-video').isVisible(),false);
     assert.equal(await p.locator('#leave-intro').evaluate(el=>getComputedStyle(el).color),'rgb(23, 59, 44)');
     await click(p,'Skip intro');
+    const draftCheck=await fresh();
+    await click(draftCheck,'Start my plan');
+    assert.equal(await draftCheck.getByLabel('Amount received (₹)').isVisible(),true);
+    assert.equal(await draftCheck.getByLabel('Next payday').isVisible(),true);
+    assert.equal(await draftCheck.getByLabel('Cycle starts').isVisible(),false);
+    await draftCheck.locator('#setup-details summary').click();
+    await click(draftCheck,'Add another income');
+    await draftCheck.locator('[name="income-1"]').fill('125.45');
+    await click(draftCheck,'Remove income 1');
+    assert.equal(await draftCheck.locator('[name="income-0"]').inputValue(),'125.45');
+    // Inject a draft in the field order used before the amount-first redesign.
+    await draftCheck.evaluate(()=>{
+      const today=localDay(), next=shiftDay(today,12);
+      const draft={start:today,payday:next,schedule:'custom',paydayAnchor:1,savings:0,investment:0,marks:[],
+        incomes:[{source:'Salary',date:today,amount:null,note:''}],openingLeftover:0};
+      const values=[today,'monthly','18',next,'Other income','123.45',today,'Saved before redesign'];
+      localStorage.setItem(setupDraftKey,JSON.stringify({existing:false,step:0,pace:'weekly',given:{},draft,values}));
+    });
+    await draftCheck.reload();
+    assert.equal(await draftCheck.locator('[name="income-0"]').inputValue(),'123.45');
+    await draftCheck.locator('#setup-details summary').click();
+    assert.equal(await draftCheck.locator('[name="note-0"]').inputValue(),'Saved before redesign');
+    assert.equal(await draftCheck.locator('[name="paydayAnchor"]').isVisible(),true);
+    assert.equal(await draftCheck.locator('[name="paydayAnchor"]').inputValue(),'18');
+    await draftCheck.context().close();
     await click(p,'Start my plan');
     await p.locator('[name="income-0"]').fill('10000');await click(p,'Continue');
     await p.reload();

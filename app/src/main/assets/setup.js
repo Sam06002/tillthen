@@ -36,13 +36,20 @@ function openSetup(existing=false, resumed=null) {
   const heading=document.querySelector('#title'), fields=document.querySelector('#fields');
   const error=document.querySelector('#error'), submit=form.querySelector('.primary');
   const cancel=document.querySelector('#cancel');
-  let step=0, pace='weekly', given={}, lastSplit, datePreview=null;
+  let step=0, pace='weekly', given={}, lastSplit, datePreview=null, detailsOpen=!!existing;
   if(resumed){
     Object.assign(draft,resumed.draft);
     ({step,pace,given,lastSplit,datePreview}=resumed);
   }
+  function draftControls(){
+    if(step!==0)return [...fields.querySelectorAll('input,select')];
+    // Keep the existing saved-draft order even though the fields moved visually.
+    return ['start','schedule','paydayAnchor','payday',
+      ...draft.incomes.flatMap((_,i)=>['source-','income-','received-','note-'].map(prefix=>prefix+i))]
+      .map(name=>form.elements[name]);
+  }
   function remember(){
-    const values=Array.from(fields.querySelectorAll('input,select')).map(x=>x.value);
+    const values=draftControls().map(x=>x.value);
     const snapshot={existing,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values};
     try{localStorage.setItem(setupDraftKey,JSON.stringify(snapshot));}catch{}
   }
@@ -82,11 +89,11 @@ function openSetup(existing=false, resumed=null) {
       input.parentElement.querySelector('.setup-total').textContent=money(cumulative)+' planned through '+shortDate(input.dataset.checkpoint);
     }
   };
-  const incomeRows = () => [...fields.querySelectorAll('.income-entry')].map((entry,i)=>({
-    source:entry.querySelector('select').value,
-    date:entry.querySelector('[type=date]').value,
-    amount:entry.querySelector('[type=number]').value===''?null:cents(entry.querySelector('[type=number]').value),
-    note:entry.querySelector('[name="note-'+i+'"]').value.trim()
+  const incomeRows = () => draft.incomes.map((_,i)=>({
+    source:form.elements['source-'+i].value,
+    date:form.elements['received-'+i].value,
+    amount:form.elements['income-'+i].value===''?null:cents(form.elements['income-'+i].value),
+    note:form.elements['note-'+i].value.trim()
   }));
   const captureDates = () => {
     draft.start=form.elements.start.value;
@@ -129,21 +136,22 @@ function openSetup(existing=false, resumed=null) {
     msg('');
     let body='<p class="sub setup-step">Step '+(step+1)+' of '+(existing?2:3)+'</p>';
     if(step===0){
-      body+='<p class="sub">Add money you’ve received for this pay cycle. You can add other income here later.</p>'+
+      body+='<p class="sub">Enter the money you’ve already received.</p>'+
+        '<div class="setup-amount">'+amt('income-0','Amount received',draft.incomes[0].amount)+'</div>'+
+        field('payday','Next payday','date',draft.payday)+
+        '<details id="setup-details"'+(detailsOpen||draft.incomes.length>1?' open':'')+'><summary>More options</summary>'+
         (followsClosedCycle?'<p class="sub">Starts on your previous payday. Use the actual date you received your new income.</p>':'')+
         field('start','Cycle starts','date',draft.start)+
         choices('Payday schedule','<select name="schedule">'+[['custom','Custom dates'],['monthly','Same day each month'],['four-weeks','Every four weeks']].map(([value,label])=>
           '<option value="'+value+'"'+(draft.schedule===value?' selected':'')+'>'+label+'</option>').join('')+'</select>')+
         '<div id="monthly-anchor"'+(draft.schedule==='monthly'?'':' hidden')+'>'+field('paydayAnchor','Usual day of the month','number',draft.paydayAnchor,'min="1" max="31" step="1" inputmode="numeric"'+(draft.schedule==='monthly'?'':' disabled'))+
         '<p class="sub">If the month is shorter, use its last day.</p></div>'+
-        field('payday','Next payday','date',draft.payday)+
-        '<p class="sub">You can change this date without changing your usual schedule.</p>'+
-        draft.incomes.map((x,i)=>'<fieldset class="income-entry"><legend>Income '+(i+1)+'</legend>'+
+        draft.incomes.map((x,i)=>'<fieldset class="income-entry"><legend>'+(i===0?'First income':'Income '+(i+1))+'</legend>'+
           choices('Income source','<select name="source-'+i+'"><option'+(x.source==='Salary'?' selected':'')+'>Salary</option><option'+(x.source==='Other income'?' selected':'')+'>Other income</option></select>')+
-          amt('income-'+i,'Income amount',x.amount)+field('received-'+i,'Date received','date',x.date)+
+          (i?amt('income-'+i,'Amount received',x.amount):'')+field('received-'+i,'Date received','date',x.date)+
           field('note-'+i,'Income note (optional)','text',x.note,'maxlength="120"',false)+
           (draft.incomes.length>1?'<button class="text" type="button" data-remove="'+i+'">Remove income '+(i+1)+'</button>':'')+'</fieldset>').join('')+
-        '<button class="wide" type="button" id="add-income">＋ Add another income</button>';
+        '<button type="button" class="text" id="add-income">Add another income</button></details>';
     } else if(step===1){
       body+=summary('<b>'+money(sum(draft.incomes))+'</b> total income')+dateChangePreview()+
         '<p class="sub">'+(carriedTargets?'Savings and investing are prefilled from your last plan. Review or change them below. ':'Set aside what you want to save or invest. ')+'Till Then won’t move any money.</p>'+
@@ -169,17 +177,23 @@ function openSetup(existing=false, resumed=null) {
     if(opening)opening.onclick=()=>{captureDates();draft.openingLeftover=draft.openingLeftover?0:previousLeftover;renderStep();};
     if(step===0){
       const scheduleInput=form.elements.schedule,anchor=form.elements.paydayAnchor;
-      const suggest=()=>{
+      const syncSchedule=()=>{
         const monthly=scheduleInput.value==='monthly';
         anchor.disabled=!monthly;fields.querySelector('#monthly-anchor').hidden=!monthly;
+      };
+      const suggest=()=>{
+        syncSchedule();
         const startDate=form.elements.start.value;
         if(scheduleInput.value==='custom'||!validDate(startDate))return;
         const proposed=dateSuggestion(startDate,scheduleInput.value,Number(anchor.value),!existing);
         if(proposed)form.elements.payday.value=proposed;
       };
       scheduleInput.onchange=suggest;anchor.onchange=suggest;form.elements.start.onchange=suggest;
-      fields.querySelector('#add-income').onclick=()=>{captureDates();draft.incomes.push({source:'Other income',date:localDay(),amount:null,note:''});renderStep();fields.querySelector('.income-entry:last-of-type input').focus();};
-      for(const b of fields.querySelectorAll('[data-remove]'))b.onclick=()=>{captureDates();draft.incomes.splice(Number(b.dataset.remove),1);renderStep();};
+      const details=fields.querySelector('#setup-details');
+      details.ontoggle=()=>{detailsOpen=details.open;};
+      details.addEventListener('invalid',()=>{details.open=true;},true);
+      fields.querySelector('#add-income').onclick=()=>{detailsOpen=true;captureDates();draft.incomes.push({source:'Other income',date:localDay(),amount:null,note:''});renderStep();fields.querySelector('.income-entry:last-of-type input').focus();};
+      for(const b of fields.querySelectorAll('[data-remove]'))b.onclick=()=>{detailsOpen=true;captureDates();draft.incomes.splice(Number(b.dataset.remove),1);renderStep();fields.querySelector('#add-income').focus();};
     } else if(step===1){
       const show=()=>{
         const left=sum(draft.incomes)+draft.openingLeftover-cents(form.elements.savings.value)-cents(form.elements.investment.value);
@@ -236,8 +250,10 @@ function openSetup(existing=false, resumed=null) {
         return msg('Choose a usual monthly payday from 1 to 31.');
       if(!validDate(draft.start)||!validDate(draft.payday)||draft.start>localDay()||draft.start>=draft.payday||draft.payday>shiftDay(draft.start,366))
         return msg('Start on or before today and choose a later payday within one year.');
-      if(draft.incomes.some(x=>!x.amount||x.date<draft.start||x.date>=draft.payday||x.date>localDay()))
+      if(draft.incomes.some(x=>!x.amount||x.date<draft.start||x.date>=draft.payday||x.date>localDay())){
+        fields.querySelector('#setup-details').open=true;
         return msg('Each income needs a positive amount and a received date within this cycle, no later than today.');
+      }
       if(cycles.some((c,i)=>(!existing||i!==index)&&draft.start<c.payday&&c.start<draft.payday))
         return msg('These dates overlap another pay cycle.');
       const gap=cycleGap(draft.start,draft.payday,original);
@@ -275,14 +291,19 @@ function openSetup(existing=false, resumed=null) {
   form.addEventListener('change',remember);
   renderStep();
   if(resumed){
-    Array.from(fields.querySelectorAll('input,select')).forEach((x,i)=>{
+    draftControls().forEach((x,i)=>{
       if(resumed.values[i]!==undefined)x.value=resumed.values[i];
     });
+    if(step===0){
+      const monthly=form.elements.schedule.value==='monthly';
+      form.elements.paydayAnchor.disabled=!monthly;fields.querySelector('#monthly-anchor').hidden=!monthly;
+    }
     if(step===1)form.elements.savings.oninput();
     if(step===2)refreshRemaining();
   }
   remember();
   sheet.showModal();
+  if(step===0)heading.focus();
 }
 
 function resumeSetupDraft(){
