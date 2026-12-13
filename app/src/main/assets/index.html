@@ -16,6 +16,6 @@
     <button type="button" id="leave-intro">Skip intro</button>
     <button type="button" id="intro-create" hidden>Create my plan</button>
   </div>
-</dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file">
-<dialog id="backup-dialog"><form id="backup-form"><h2 id="backup-title"></h2><div id="backup-fields"></div><p id="backup-status" role="status"></p><div class="buttons"><button type="button" id="backup-close">Cancel</button><button id="backup-submit" class="primary">Continue</button></div></form></dialog>
+</dialog><dialog id="sheet"><form id="form"><h2 id="title"></h2><div id="fields"></div><p id="error" role="alert"></p><div class="buttons"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog><input hidden type="file" id="backup-file" accept=".ttbackup,application/octet-stream">
+<dialog id="backup-dialog" aria-labelledby="backup-title"><form id="backup-form"><h2 id="backup-title"></h2><div id="backup-fields"></div><p id="backup-status" role="status"></p><div class="buttons"><button type="button" id="backup-close">Cancel</button><button id="backup-submit" class="primary">Continue</button></div></form></dialog>
 <script src="backup.js"></script><script src="core.js"></script><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script><script src="backup-ui.js"></script></body></html>

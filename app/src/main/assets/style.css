@@ -48,27 +48,39 @@
 
 .purchase-preview{border:1px solid #ccd9cf;background:#f1f6ef;border-radius:12px;margin:0 0 12px;padding:12px;color:#263f33}.purchase-preview span{font-weight:700}.purchase-preview small{display:block;color:#51635a;margin-top:4px}.purchase-preview [role=status]:not(:empty){margin-top:6px;font-weight:650}.purchase-preview .preview-over{color:#852f25}
 
-/* A small glass lens on the current tab. The white pill above is the fallback. */
+
+/* Keep the system picker out of layout even though the generic input rule uses display:block. */
+#backup-file[hidden],#backup-submit[hidden]{display:none}
+.backup-picker{padding:16px;background:#eef3e9;border:1px solid #d5dfd3;border-radius:16px}
+.backup-picker p{margin:10px 0 14px;color:#385347}
+.backup-picker button{width:100%}
+.backup-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#dbe9db;color:#214836}
+
+/* A darker, softly lit track gives the translucent lens something to blur. */
+nav{background:#114c3e;padding:5px;gap:4px;border-radius:22px}
+nav button{min-width:0;padding-inline:5px;color:#f0f8f3;border-radius:17px}
+nav [aria-current=page]{background:#ddf6e8;color:#0b3227;box-shadow:0 2px 5px #07291f62}
 @supports ((backdrop-filter:blur(6px)) or (-webkit-backdrop-filter:blur(6px))){
-  nav{background:linear-gradient(116deg,#dfe8d9 0%,#e9eae1 58%,#dce7db 100%)}
+  nav{
+    background:radial-gradient(ellipse at 13% -28%,#3a745f 0%,transparent 47%),
+      radial-gradient(ellipse at 91% 142%,#2d705d 0%,transparent 55%),linear-gradient(110deg,#124f41,#0d3f35 65%,#1a6452);
+    box-shadow:inset 0 1px 0 #ffffff38,inset 0 -1px 1px #06282055
+  }
   nav [aria-current=page]{
-    background:linear-gradient(152deg,#fffC 0%,#fff8 54%,#f8ffef72 100%);
-    -webkit-backdrop-filter:blur(6px) saturate(130%);
-    backdrop-filter:blur(6px) saturate(130%);
-    box-shadow:inset 0 0 0 1px #fffd,inset 0 -2px 1px #b5c9b84d,0 2px 5px #1a382324;
+    background:linear-gradient(156deg,#f9fff2e8 0%,#d2f8e5c7 45%,#99e1c5bc 100%);
+    -webkit-backdrop-filter:blur(8px) saturate(135%);
+    backdrop-filter:blur(8px) saturate(135%);
+    box-shadow:inset 0 1px 1px #fffe,inset 0 0 0 1px #d4fff0bf,
+      inset 0 -3px 4px #47aa8060,0 3px 7px #06251e78;
   }
 }
-nav button:focus-visible{outline:2px solid #214836;outline-offset:-3px}
+nav button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
 @media (prefers-reduced-transparency:reduce){
-  nav{background:#e8eae2}
-  nav [aria-current=page]{
-    background:#fff;
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
-    box-shadow:0 1px 3px #0001;
-  }
+  nav{background:#114c3e}
+  nav [aria-current=page]{background:#ddf6e8;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 }
 @media (forced-colors:active){
+  nav button{color:ButtonText}
   nav [aria-current=page]{background:Canvas;color:CanvasText;box-shadow:none;outline:2px solid Highlight;outline-offset:-3px}
   nav button:focus-visible{outline:2px dashed CanvasText;outline-offset:-5px}
 }

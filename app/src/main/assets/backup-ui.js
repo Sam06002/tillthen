@@ -20,7 +20,8 @@
       fields.insertAdjacentHTML('beforeend','<label>Repeat passphrase<input name="repeat" required type="password" autocomplete="off"></label><p>If you forget this passphrase, your backup cannot be recovered.</p>');
     }
     submit.textContent=which==='export'?'Save encrypted file':'Preview backup';
-    dialog.showModal();
+    if(!dialog.open)dialog.showModal();
+    if(which==='import')backupForm.elements.secret.focus();
   }
   document.querySelector('#export-budget').onclick=()=>{
     if(!available())return;
@@ -29,24 +30,34 @@
   };
   document.querySelector('#import-budget').onclick=()=>{
     if(!available())return;
-    if(bridge)bridge.postMessage(JSON.stringify({action:'open'}));
-    else document.querySelector('#backup-file').click();
+    mode='pick';file=null;candidate=null;generation++;
+    status.textContent='';submit.disabled=true;submit.hidden=true;
+    document.querySelector('#backup-title').textContent='Restore backup';
+    fields.innerHTML='<div class="backup-picker"><span class="backup-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><p>Choose the encrypted <strong>.ttbackup</strong> file you saved. You’ll preview its contents before replacing anything.</p><button class="primary" type="button" id="choose-backup">Choose backup file</button></div>';
+    document.querySelector('#choose-backup').onclick=()=>{
+      status.textContent='';
+      if(bridge)bridge.postMessage(JSON.stringify({action:'open'}));
+      else document.querySelector('#backup-file').click();
+    };
+    dialog.showModal();
   };
   window.tillFileResult=(event,value)=>{
-    if(event==='opened'){begin('import');file=value;}
+    if(event==='opened'){if(dialog.open&&mode==='pick'){begin('import');file=value;}}
     else if(event==='saved'){if(dialog.open)dialog.close();notice.textContent='Encrypted backup saved.';}
-    else if(event==='cancelled'){submit.disabled=false;}
-    else {submit.disabled=false;(dialog.open?status:notice).textContent='File operation failed. Try again.';}
+    else if(event==='cancelled'){submit.disabled=mode==='pick';}
+    else {submit.disabled=mode==='pick';(dialog.open?status:notice).textContent='File operation failed. Try again.';}
   };
   document.querySelector('#backup-file').onchange=async e=>{
     const picked=e.target.files[0];e.target.value='';if(!picked)return;
+    const operation=generation;
     try{
       if(picked.size>Backup.limit)throw Error();
-      window.tillFileResult('opened',await picked.text());
-    }catch{window.tillFileResult('error');}
+      const contents=await picked.text();
+      if(operation===generation)window.tillFileResult('opened',contents);
+    }catch{if(operation===generation)window.tillFileResult('error');}
   };
   document.querySelector('#backup-close').onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>{generation++;file=null;candidate=null;fields.replaceChildren();});
+  dialog.addEventListener('close',()=>{generation++;mode=null;file=null;candidate=null;fields.replaceChildren();});
   backupForm.onsubmit=async e=>{
     e.preventDefault();
     if(submit.disabled)return;
