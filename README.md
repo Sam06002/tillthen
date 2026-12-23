@@ -1,80 +1,88 @@
 <h1 align="center">≋ Till Then</h1>
+<p align="center"><strong>Know what you can spend until payday.</strong><br>One amount. One deadline. No guessing.</p>
+<p align="center"><img src="docs/today-preview.png" width="320" alt="Till Then Today screen using fictional sample-plan data"></p>
+<p align="center"><strong>Android 8+ · Offline-first · No account · ₹ INR</strong></p>
 
-<p align="center"><strong>How much can I spend till payday?</strong><br>One number. One date. No guessing.</p>
+## What Till Then does
 
-<p align="center">
-  <img src="docs/today-preview.png" width="320" alt="Till Then Today screen with sample data: ₹4,200 left through 15 December, including ₹200 carried over">
-</p>
+Till Then is a personal payday budget planner, not a bank-balance tracker. It calculates how much you can spend through your next planned spending deadline using the income, set-asides and transactions you record.
 
-<p align="center"><strong>Android 8+ · Works offline · No account · Budgets in ₹</strong></p>
-<p align="center"><a href="#how-it-works">How it works</a> · <a href="#try-it-in-your-browser">Try it</a> · <a href="#build-the-android-app">Build it</a></p>
+- Log salary and other received income; choose a monthly, four-week or custom payday.
+- Plan savings, investments and fixed bills as set-asides. No money is moved.
+- Set cumulative spending limits by date, with a single bucket, weekly checkpoints or daily allowances.
+- Preview a purchase's impact before saving it. Edit, delete or correct an earlier expense.
+- Keep completed cycles in history. Optionally add a positive closing amount once to the new cycle.
 
-## How it works
+A single animated walkthrough explains how the budget rolls forward. Pause, skip or replay it; reduced motion offers a static summary.
 
-1. **Log your income.** Add money you’ve received and enter your next payday. Choose a monthly, four-week or custom payday schedule.
-2. **Set some aside.** Pick how much to save or invest. These are planning amounts; Till Then doesn’t move your money.
-3. **Plan the rest.** Use daily or weekly suggestions, then adjust amounts and deadlines. Today shows what you can spend through your next deadline, with a daily pace.
-4. **Log expenses as you go.** Type an amount to preview what would be left through your next deadline. Nothing is recorded until you save. You can also add extra income or log a missed expense in a closed cycle by choosing the actual date.
-
-The 16.8-second welcome intro walks through an example: **₹50,000 received → ₹10,000 set aside → ₹40,000 to plan**. Tap the animation to pause or resume, or skip it. A reduced-motion summary is available.
-
-### What rolls forward?
-
-Say you plan ₹1,000 through the 7th and ₹4,000 for the 8th–15th. Within the same pay cycle, leftovers boost the next budget and overspending reduces it.
-
-| Spent through the 7th | Available on the 8th |
-| ---: | ---: |
-| ₹800 | **₹4,200** (₹200 carried over) |
-| ₹1,000 | **₹4,000** |
-| ₹1,200 | **₹3,800** (₹200 less) |
-
-On payday, the old plan and its expenses stay saved, and the new allowance resets. You can add a positive leftover once as a labeled opening amount.
+## Screens
 
 | Screen | What it does |
 | --- | --- |
-| **Today** | See what’s left, check the daily pace and open the calculation behind the balance. Log an expense or extra income. |
-| **Plan** | Review income and set-asides, edit spending amounts and dates, or split an existing budget for an earlier deadline. |
-| **Activity** | Review expenses, correct old entries or log a missed expense in the right cycle. |
+| Today | Safe-to-spend figure, deadline, payday countdown, daily pace, calculation and recent activity. |
+| Plan | Income, set-asides, spending checkpoints, cumulative limits and cycle details. |
+| Activity | Search and filter the ledger, edit or backdate records. |
+| Insights | Spending pace, category breakdown and past cycle comparisons. |
+| Settings & Vault | System/light/dark appearance, reduced motion, encrypted backup and restore. |
 
-## Private by design
+The goal tracker, recurring commitments and manual investment contributions are planned extensions, not existing features.
 
-The Android app works offline with no internet permission, bank connection or account. Plans stay on the device. Use Export backup to save an encrypted copy with a passphrase you enter twice. Restore backup previews the replacement, including from the recovery screen. A forgotten passphrase makes a backup unrecoverable. Clearing app data or uninstalling removes the on-device copy. Browser and Android data are stored separately.
+## Rollover example
 
-## Try it in your browser
+Plan ₹1,000 through the 7th and ₹4,000 for the 8th–15th. The latter stretch absorbs the earlier surplus or shortfall within the same cycle.
+
+| Spent through the 7th | Available on the 8th |
+| ---: | ---: |
+| ₹800 | ₹4,200 |
+| ₹1,000 | ₹4,000 |
+| ₹1,200 | ₹3,800 |
+
+A new cycle starts with its confirmed opening funds. Past records remain available.
+
+## Privacy and backups
+
+No internet permission, bank connection or account is required. Budget data stays on your device. Export an encrypted backup with a passphrase; restore previews the replacement before applying it. A forgotten passphrase cannot be recovered. Clearing app data or uninstalling deletes local records. Browser and Android storage are separate.
+
+## Try the app
+
+Clone the canonical repository:
 
 ```sh
 git clone https://github.com/Sam06002/tillthen.git
 cd tillthen
 ```
 
-Open `app/src/main/assets/index.html` in Chrome, skip the intro and choose **Explore a sample plan**. Changes to the sample are temporary.
-
-For a local preview server on the **same computer**:
+Open `app/src/main/assets/index.html` in Chrome or Brave, choose **Explore sample plan**, and experiment without saving personal records. Or serve a loopback-only preview:
 
 ```sh
 python3 tools/phone-preview.py --bind 127.0.0.1
 ```
 
-Open [the local preview](http://127.0.0.1:8787) on that computer. This address isn’t reachable from another device.
+Visit [127.0.0.1:8787](http://127.0.0.1:8787) on the same computer.
 
-## Build the Android app
+## Build for Android
 
-Use **JDK 17**, **Android SDK Platform 36** and **Build Tools 35.0.0**. Open the project in Android Studio, or set `ANDROID_HOME` and run:
+Install JDK 17, Android SDK Platform 36 and Build Tools 35.0.0. Set `ANDROID_HOME`, then:
 
 ```sh
 ./gradlew assembleDebug
 ./gradlew installDebug
 ```
 
-The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Use an Android 8+ emulator or a device with USB debugging for `installDebug`.
+The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. It installs as **Till Then Preview** (`app.finco.local.preview`), separate from the release app identity. Android 8 (SDK 26) and newer are supported; physical device and release signing validation remain required before distribution.
 
-- [App interface and budget logic](app/src/main/assets)
-- [Android entry point](app/src/main/java/app/finco/local/MainActivity.java)
-- [Preview server and intro renderer](tools)
+## Development and tests
 
+The repository's canonical branch is `main`. Validate each change before integrating it; keep personal financial records, credentials and signing keys out of Git.
 
-## Development checks
+```sh
+node --test tests/*.test.cjs
+npm ci
+npx playwright install chromium
+npm run test:browser
+./gradlew assembleDebug
+```
 
-Run `node --test tests/*.test.cjs` with Node 20 or later. For the browser checks, run `npm ci`, `npx playwright install chromium`, and `npm run test:browser`. The Android build uses JDK 17, Platform 36, Build Tools 35.0.0, AGP 8.10.1 and Gradle 8.11.1. The wrapper verifies the distribution checksum.
+The UI and budget logic are bundled in `app/src/main/assets/` and reused by the Android WebView and browser preview. GitHub Actions runs tests and publishes a debug APK artifact for successful builds.
 
-[Approved phased plan](docs/v1-plan.md) · [Encrypted backup format](docs/backup-format.md)
+[Production design checkpoint](docs/production-design.md) · [V1 plan](docs/v1-plan.md) · [Backup format](docs/backup-format.md)

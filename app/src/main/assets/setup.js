@@ -52,7 +52,7 @@ function openSetup(existing=false, resumed=null, repace=false) {
   }
   function remember(){
     const values=draftControls().map(x=>x.value);
-    const snapshot={existing,repace,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values};
+    const snapshot={existing,repace,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values,checkpointInputMode:"cumulative"};
     try{localStorage.setItem(setupDraftKey,JSON.stringify(snapshot));}catch{}
   }
   const cents = value => Math.round(Number(value)*100);
@@ -76,19 +76,26 @@ function openSetup(existing=false, resumed=null, repace=false) {
     });
   };
   const saveCheckpointInputs = () => {
-    for(const input of fields.querySelectorAll('[data-checkpoint]')){
-      if(input.value!==''&&input.validity.valid)given[input.dataset.checkpoint]=cents(input.value);
-    }
+    const inputs=[...fields.querySelectorAll('[data-checkpoint]')];
+    if(inputs.some(input=>input.value===''||!input.validity.valid))return false;
+    try{
+      const amounts=stretchesFromCumulative(inputs.map(input=>cents(input.value)),spendable());
+      inputs.forEach((input,i)=>{given[input.dataset.checkpoint]=amounts[i];});
+      return true;
+    }catch{return false;}
   };
   const refreshRemaining = () => {
     const inputs=[...fields.querySelectorAll('[data-checkpoint]')];
-    const remainder=spendable()-inputs.reduce((n,input)=>n+cents(input.value),0);
+    const last=inputs.at(-1);
+    const remainder=spendable()-cents(last?.value??0);
     const target=fields.querySelector('#setup-remaining');
     if(target)target.textContent=remainder<0?money(-remainder)+' over the available amount':money(remainder)+' unallocated';
-    let cumulative=0;
+    let previous=0;
     for(const input of inputs){
-      cumulative+=cents(input.value);
-      input.parentElement.querySelector('.setup-total').textContent=money(cumulative)+' planned through '+shortDate(input.dataset.checkpoint);
+      const cumulative=cents(input.value), delta=cumulative-previous;
+      input.parentElement.querySelector('.setup-total').textContent=
+        input.value===''?'Enter a cumulative limit.':delta<0?'Must be at least the preceding limit.':money(delta)+' for this stretch';
+      previous=cumulative;
     }
   };
   const incomeRows = () => draft.incomes.map((_,i)=>({
@@ -168,8 +175,9 @@ function openSetup(existing=false, resumed=null, repace=false) {
         '<label>Pacing style<select id="pacing-style">'+[['single','Single bucket till payday'],['weekly','Weekly checkpoints'],['daily','Daily allowance']].map(([id,label])=>
           '<option value="'+id+'"'+(pace===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
         '<p id="setup-remaining" aria-live="polite"></p>'+
-        '<div class="setup-checkpoints">'+checkpoints().map(row=>'<label>'+row.name+' · '+pretty(row.start)+(row.start===row.end?'':' to '+pretty(row.end))+
-          '<input type="number" min="0" step=".01" max="999999999" required inputmode="decimal" value="'+(row.amount/100)+'" data-checkpoint="'+row.end+'"><small class="setup-total"></small></label>').join('')+'</div>';
+        '<p class="sub">Enter the total you plan to spend through each date. Later totals must be at least as high.</p>'+
+        '<div class="setup-checkpoints">'+cumulativeCheckpoints(checkpoints()).map(row=>'<label>'+row.name+' · Total through '+pretty(row.end)+
+          '<input type="number" min="0" step=".01" max="999999999" required inputmode="decimal" value="'+(row.cumulative/100)+'" data-checkpoint="'+row.end+'"><small class="setup-total"></small></label>').join('')+'</div>';
     }
     if(step===0&&previousLeftover>0){
       body+='<button type="button" id="opening-leftover">'+(draft.openingLeftover?'Remove':'Add')+' last cycle’s leftover · '+money(previousLeftover)+'</button><p>Include this only if it is separate from your entered income.</p>';
@@ -285,7 +293,7 @@ function openSetup(existing=false, resumed=null, repace=false) {
       if(lastSplit!==split)given={};
       lastSplit=split;
     } else {
-      saveCheckpointInputs();
+      if(!saveCheckpointInputs())return msg('Enter increasing or equal cumulative limits within your spending pool.');
       draft.marks=checkpoints().map(({end,name,amount})=>({date:end,name,amount}));
       if(sum(draft.marks)>spendable())return msg('Lower your checkpoint amounts so they fit your available money.');
       finish();return;
@@ -296,8 +304,17 @@ function openSetup(existing=false, resumed=null, repace=false) {
   form.addEventListener('change',remember);
   renderStep();
   if(resumed){
+    let resumedValues=resumed.values;
+    if(step===2&&resumed.checkpointInputMode!=='cumulative'){
+      let running=0,validPrefix=true;
+      resumedValues=resumed.values.map(value=>{
+        if(value===''||!Number.isFinite(Number(value))||Number(value)<0)validPrefix=false;
+        if(!validPrefix)return '';
+        running+=cents(value);return String(running/100);
+      });
+    }
     draftControls().filter(x=>step!==2||x.id!=='pacing-style').forEach((x,i)=>{
-      if(resumed.values[i]!==undefined)x.value=resumed.values[i];
+      if(resumedValues[i]!==undefined)x.value=resumedValues[i];
     });
     if(step===0){
       const monthly=form.elements.schedule.value==='monthly';

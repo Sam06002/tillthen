@@ -78,6 +78,37 @@ function budget(p,day) {
   return {spent,stretch,carry,stretchSpent,available,left:available-stretchSpent,next:day>=p.payday?null:next,extras,newIncome};
 }
 const planRemaining = p => p.funds-p.reserve-p.marks.reduce((sum,m)=>sum+m.amount,0);
+// The persistence schema stores stretch amounts. Cumulative limits are a
+// presentation/editor contract, so old backups do not need a migration.
+function cumulativeCheckpoints(marks){
+  let running=0;
+  return marks.map(m=>({...m,cumulative:running+=m.amount}));
+}
+function stretchesFromCumulative(limits,pool){
+  if(!validMoney(pool))throw Error('Invalid spending pool.');
+  let previous=0;
+  return limits.map(limit=>{
+    if(!validMoney(limit)||limit<previous||limit>pool)throw Error('Cumulative limits must increase or stay equal and fit your spending pool.');
+    const amount=limit-previous;previous=limit;return amount;
+  });
+}
+function reviseCheckpoint(p,i,change,today){
+  const rows=cumulativeCheckpoints(p.marks);
+  const mark=rows[i], prior=rows[i-1], next=rows[i+1];
+  if(!mark||mark.date<today||today>=p.payday)throw Error('Closed checkpoints cannot be changed.');
+  if(typeof change.name!=='string'||!change.name.trim()||change.name.length>60)throw Error('Enter a checkpoint name.');
+  if(!validDate(change.date)||change.date<today||change.date<p.start||change.date>=p.payday||
+    (prior&&change.date<=prior.date)||(next&&change.date>=next.date)||(!next&&change.date!==mark.date))
+    throw Error('Choose a date between adjacent checkpoints; change payday in plan details.');
+  const limits=rows.map((m,j)=>j===i?change.cumulative:m.cumulative);
+  const amounts=stretchesFromCumulative(limits,p.funds-p.reserve);
+  return p.marks.map((m,j)=>({...m,...(j===i?{name:change.name.trim(),date:change.date}:{}),amount:amounts[j]}));
+}
+function removeCheckpoint(p,i,today){
+  const mark=p.marks[i], next=p.marks[i+1];
+  if(!mark||!next||mark.date<today||today>=p.payday)throw Error('Only a current or upcoming checkpoint before the final deadline can be removed.');
+  return p.marks.flatMap((m,j)=>j===i?[]:[{...m,amount:j===i+1?m.amount+mark.amount:m.amount}]);
+}
 const activeCycleIndex = (cycles,day) => cycles.findIndex(c=>c.start<=day&&day<c.payday);
 function landingCycleIndex(cycles,day){
   const active=activeCycleIndex(cycles,day);
@@ -157,5 +188,5 @@ function ledgerEntries(records,selected,day,filters){
   }).sort((a,b)=>b.entry.date.localeCompare(a.entry.date)||b.entryIndex-a.entryIndex||Number(b.cycleIndex===selected)-Number(a.cycleIndex===selected));
 }
 if (typeof module === 'object') module.exports = {
-  budget, cycleSummary, ledgerEntries, expenseCategories, todayBudget, closingAmount, planRemaining, activeCycleIndex, landingCycleIndex, formatMoney, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles
+  budget, cycleSummary, ledgerEntries, expenseCategories, todayBudget, closingAmount, planRemaining, activeCycleIndex, landingCycleIndex, formatMoney, purchasePreview, validDate, localDay, shiftDay, monthlyPayday, dayCount, readCycles, storeCycles, decodeCycles, cumulativeCheckpoints, stretchesFromCumulative, reviseCheckpoint, removeCheckpoint
 };

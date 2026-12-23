@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {budget,cycleSummary,ledgerEntries,todayBudget,closingAmount,landingCycleIndex,formatMoney,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount}=require('../app/src/main/assets/core.js');
+const {budget,cycleSummary,ledgerEntries,todayBudget,closingAmount,landingCycleIndex,formatMoney,purchasePreview,readCycles,storeCycles,decodeCycles,monthlyPayday,localDay,shiftDay,dayCount,cumulativeCheckpoints,stretchesFromCumulative,reviseCheckpoint,removeCheckpoint}=require('../app/src/main/assets/core.js');
 const date=n=>'2026-12-'+String(n).padStart(2,'0');
 const plan={start:date(1),payday:date(16),funds:600000,reserve:100000,marks:[
   {name:'Week one',date:date(7),amount:100000},{name:'Next',date:date(15),amount:400000}
@@ -169,4 +169,26 @@ test('Named set-asides are validated without changing older savings records',()=
   assert.deepEqual(decodeCycles([p]),[p]);
   assert.throws(()=>decodeCycles([{...p,setAsides:[{name:'Bad',amount:-1}]}]));
   assert.throws(()=>decodeCycles([{...p,reserve:99999}]));
+});
+
+test('Cumulative checkpoint edits preserve later limits and stored stretch format',()=>{
+  const p={...plan,funds:900000,reserve:100000,marks:[
+    {name:'First',date:date(5),amount:100000},
+    {name:'Middle',date:date(10),amount:400000},
+    {name:'Last',date:date(15),amount:300000}
+  ]};
+  const changed=reviseCheckpoint(p,1,{name:'Middle',date:date(10),cumulative:450000},date(6));
+  assert.deepEqual(changed.map(m=>m.amount),[100000,350000,350000]);
+  assert.deepEqual(cumulativeCheckpoints(changed).map(m=>m.cumulative),[100000,450000,800000]);
+  assert.deepEqual(p.marks.map(m=>m.amount),[100000,400000,300000]);
+  assert.deepEqual(decodeCycles([{...p,marks:changed}])[0].marks,changed);
+  assert.throws(()=>reviseCheckpoint(p,1,{name:'Middle',date:date(10),cumulative:90000},date(6)));
+  assert.throws(()=>reviseCheckpoint(p,1,{name:'Middle',date:date(10),cumulative:850000},date(6)));
+  assert.throws(()=>reviseCheckpoint(p,0,{name:'First',date:date(6),cumulative:100000},date(6)),/Closed/);
+  assert.throws(()=>reviseCheckpoint(p,2,{name:'Last',date:date(14),cumulative:800000},date(6)),/payday/);
+  const removed=removeCheckpoint(p,1,date(6));
+  assert.deepEqual(removed.map(m=>m.amount),[100000,700000]);
+  assert.throws(()=>removeCheckpoint(p,2,date(6)));
+  assert.deepEqual(stretchesFromCumulative([100000,100000,800000],800000),[100000,0,700000]);
+  assert.deepEqual(stretchesFromCumulative([0],0),[0]);
 });

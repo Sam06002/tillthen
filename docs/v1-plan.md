@@ -31,7 +31,7 @@ Activity currently lists expenses. Extra income is managed from Plan. Data lives
 
 ## Phase 0 — Owner decisions and beta preparation
 
-Confirm the payday reset and cumulative entry rules above. Confirm the intended distribution channel, Play account type and creation date, availability of a signed v0.6 test build and its signing identity, and the devices available for release checks. Keep private signing material out of source control. Build the live CSS intro late in Phase 3 and retain the video fallback through physical-phone verification. Record decisions before implementation.
+Confirm the payday reset and cumulative entry rules above. Confirm the intended distribution channel, Play account type and creation date, availability of a signed v0.6 test build and its signing identity, and the devices available for release checks. Keep private signing material out of source control. Build the live CSS intro late in Phase 3. December 23 owner refinement: show one animated walkthrough only; the legacy original-video fallback is removed, while the reduced-motion static summary and pause/skip/replay controls remain. Record decisions before implementation.
 
 For personal Play accounts created after 13 November 2023, plan recruitment early. At application for production access, at least 12 testers must have remained opted in continuously for the preceding 14 days. Recruitment can start before the build is ready. The clock depends on actual closed-track opt-in. Budget separately for Google's review. [Play Console testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
 

@@ -29,8 +29,8 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
-    private static final int LIGHT_BACKGROUND = 0xfff7f8fa;
-    private static final int DARK_BACKGROUND = 0xff111317;
+    private static final int LIGHT_BACKGROUND = 0xfff3f5f1;
+    private static final int DARK_BACKGROUND = 0xff111a16;
     private static final int CREATE = 40, OPEN = 41;
     private static final int MAX_BYTES = 12 * 1024 * 1024;
     private final ExecutorService files = Executors.newSingleThreadExecutor();

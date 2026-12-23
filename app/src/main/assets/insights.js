@@ -19,7 +19,11 @@ const ledgerRows=(day,filters,limit=Infinity)=>{
 function renderActivity(day,closed){
   const select=(name,choices)=>'<label>'+({type:'Entry type',scope:'Pay cycles',category:'Category'}[name])+
     '<select data-ledger="'+name+'">'+choices.map(([id,label])=>'<option value="'+id+'"'+(ledgerFilter[name]===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
-  return '<h1>Activity</h1>'+(closed&&!demo?closedCycleAction(day)+btn('Log a missed expense','missed','wide'):
+  const summary=budget(plan,day);
+  return '<section class="screen-heading"><p class="screen-kicker">Recorded transactions</p><h1>Activity</h1><p class="sub">Selected cycle: '+dateRange(plan.start,shiftDay(plan.payday,-1))+'</p></section>'+
+    '<div class="ledger-summary"><section class="surface-card"><p class="sub">Expenses</p><strong>'+money(summary.spent)+'</strong></section>'+
+    '<section class="surface-card"><p class="sub">Extra income</p><strong>'+money(summary.extras)+'</strong></section></div>'+
+    (closed&&!demo?closedCycleAction(day)+btn('Log a missed expense','missed','wide'):
     btn('＋ Log an expense','expense','primary wide')+(!demo&&cycles.some(c=>c.payday<=day)?btn('Log a missed expense','choose-past','wide'):''))+
     '<label>Search notes or amounts<input type="search" id="ledger-query" value="'+esc(ledgerFilter.query)+'"></label>'+
     '<div class="filters">'+select('type',[['all','All'],['expense','Expenses'],['extra','Extra income']])+
@@ -40,7 +44,7 @@ function renderInsights(day){
       '<text x="'+(29+48*i)+'" y="118" text-anchor="middle" fill="currentColor" font-size="9">'+shortDate(c.start)+'</text>';
   }).join('');
   const meter=(value,label)=>'<label>'+label+'<meter aria-label="'+label+'" min="0" max="100" value="'+Math.min(100,Math.round(100*value))+'"></meter></label>';
-  return '<h1>Insights</h1><section class="panel insight-bars"><h2>Spending pace</h2>'+
+  return '<section class="screen-heading"><p class="screen-kicker">Understand your spending</p><h1>Insights</h1><p class="sub">Selected cycle: '+dateRange(plan.start,shiftDay(plan.payday,-1))+'</p></section><section class="panel insight-bars"><h2>Spending pace</h2>'+
     meter(s.dayShare,pct(s.dayShare)+' through this cycle')+meter(s.spendShare,pct(s.spendShare)+' of spendable budget used')+
     '<p>'+(s.paceDelta===0?'On pace.':money(Math.abs(s.paceDelta))+(s.paceDelta>0?' below':' above')+' an even spending pace.')+'</p></section>'+
     '<section class="panel chart"><h2>Past payday cycles</h2>'+(past.length?

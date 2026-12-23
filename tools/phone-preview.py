@@ -2,7 +2,6 @@
 import argparse
 import ipaddress
 import mimetypes
-import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -13,7 +12,6 @@ FILES = {
     '/shell.css': 'shell.css', '/shell.js': 'shell.js',
     '/core.js': 'core.js', '/backup.js': 'backup.js', '/backup-ui.js': 'backup-ui.js',
     '/insights.js': 'insights.js', '/setup.js': 'setup.js', '/app.js': 'app.js', '/intro.js': 'intro.js',
-    '/intro-poster.jpg': 'intro-poster.jpg', '/intro.webm': 'intro.webm',
 }
 LOCAL = tuple(ipaddress.ip_network(x) for x in
               ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', '127.0.0.0/8'))
@@ -42,38 +40,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         data = file.read_bytes()
-        end = len(data) - 1
-        first = 0
-        range_value = self.headers.get('Range') if name == 'intro.webm' else None
-        if range_value:
-            match = re.fullmatch(r'bytes=(\d*)-(\d*)', range_value)
-            if match and (match[1] or match[2]):
-                if match[1]:
-                    first = int(match[1])
-                    if match[2]:
-                        end = min(end, int(match[2]))
-                else:
-                    first = max(0, len(data) - int(match[2]))
-            if not match or not (match[1] or match[2]) or first > end:
-                self.send_response(416)
-                self.send_header('Content-Range', f'bytes */{len(data)}')
-                self.send_header('Content-Length', '0')
-                self.end_headers()
-                return
-        self.send_response(206 if range_value else 200)
+        self.send_response(200)
         self.send_header('Content-Type', mimetypes.guess_type(name)[0] or 'application/octet-stream')
-        self.send_header('Content-Length', str(end-first+1))
+        self.send_header('Content-Length', str(len(data)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-        if name == 'intro.webm':
-            self.send_header('Accept-Ranges', 'bytes')
-        if range_value:
-            self.send_header('Content-Range', f'bytes {first}-{end}/{len(data)}')
         self.end_headers()
         if include_body:
             try:
-                self.wfile.write(data[first:end+1])
+                self.wfile.write(data)
             except (BrokenPipeError, ConnectionResetError):
                 pass
 

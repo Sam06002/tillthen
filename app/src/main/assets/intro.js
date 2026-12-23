@@ -1,10 +1,10 @@
 'use strict';
 (() => {
-  const dialog=document.querySelector('#welcome-intro'), media=document.querySelector('#intro-video');
+  const dialog=document.querySelector('#welcome-intro');
   const dismiss=document.querySelector('#leave-intro'), play=document.querySelector('#play-intro');
   const replay=document.querySelector('#replay-intro'), create=document.querySelector('#intro-create');
   const toggle=document.querySelector('#intro-toggle'), state=document.querySelector('#intro-state');
-  const scene=document.querySelector('#intro-scene'), videoButton=document.querySelector('#intro-video-fallback');
+  const scene=document.querySelector('#intro-scene');
   const duration=16800;
   const beats=[
     ['₹1,000','To spend through the 7th.'],
@@ -12,7 +12,7 @@
     ['₹200','Carried into your next spending period.'],
     ['₹4,200','Now available through the 15th.'],
   ];
-  let elapsed=0, started=null, pending=0, frame=-1, mode='live', complete=false;
+  let elapsed=0, started=null, pending=0, frame=-1, summary=false, complete=false;
   function draw(index){
     if(frame===index)return;
     frame=index;
@@ -23,22 +23,18 @@
     const label=complete?'Replay intro':paused?'Play intro':'Pause intro';
     play.textContent=label;toggle.setAttribute('aria-label',label);
     state.textContent=paused&&!complete?'Paused':'';
-    dialog.classList.toggle('intro-video-mode',mode==='video');
-    toggle.hidden=complete||mode!=='live';
-    play.hidden=mode==='summary';
-    videoButton.hidden=mode==='summary';
-    videoButton.textContent=mode==='video'?'Back to live intro':'Watch original video';
+    toggle.hidden=complete||summary;
+    play.hidden=summary;
   }
   function pause(){
     cancelAnimationFrame(pending);
     if(started!==null){elapsed=Math.min(duration,elapsed+performance.now()-started);started=null;}
-    media.pause();
     controls(true);
   }
   function finish(){
     const returnFocus=document.activeElement===toggle;
     pause();complete=true;
-    if(mode==='live')draw(3);
+    draw(3);
     create.hidden=cycles.length>0;
     controls(true);
     if(returnFocus)play.focus();
@@ -51,8 +47,8 @@
     pending=requestAnimationFrame(tick);
   }
   function showSummary(){
-    const returnFocus=document.activeElement===play||document.activeElement===toggle||document.activeElement===videoButton;
-    pause();mode='summary';media.hidden=true;complete=true;
+    const returnFocus=document.activeElement===play||document.activeElement===toggle;
+    pause();summary=true;complete=true;
     scene.innerHTML='<div class="intro-phase intro-summary"><b>How it adds up</b><p>Example</p><ul>'+
       beats.map(([amount,line])=>'<li><strong>'+amount+'</strong>: '+line+'</li>').join('')+'</ul></div>';
     create.hidden=cycles.length>0;
@@ -60,20 +56,13 @@
     if(returnFocus)dismiss.focus();
   }
   function startLive(){
-    pause();mode='live';media.hidden=true;
+    pause();summary=false;
     elapsed=0;frame=-1;complete=false;create.hidden=true;
     if(!window.requestAnimationFrame||preferences.reduced()){showSummary();return;}
     started=performance.now();controls(false);tick();
   }
-  async function playVideo(){
-    if(!media.getAttribute('src'))media.src='intro.webm';
-    if(complete||media.ended){media.currentTime=0;complete=false;create.hidden=true;}
-    try{await media.play();if(dialog.open&&mode==='video')controls(media.paused);}
-    catch{if(dialog.open&&mode==='video')showSummary();}
-  }
   function togglePlayback(){
-    if(mode==='summary')return;
-    if(mode==='video'){if(media.paused||complete)playVideo();else pause();return;}
+    if(summary)return;
     if(complete){startLive();return;}
     if(started!==null){pause();return;}
     started=performance.now();controls(false);tick();
@@ -84,17 +73,9 @@
     if(preferences.reduced())showSummary();else startLive();
     dismiss.focus();
   };
-  videoButton.onclick=()=>{
-    if(mode==='video'){startLive();return;}
-    pause();mode='video';complete=false;create.hidden=true;media.hidden=false;
-    scene.innerHTML='<p class="intro-video-caption">Original walkthrough: set money aside and plan what’s left until payday.</p>';
-    if(media.readyState)media.currentTime=0;
-    controls(true);playVideo();
-  };
   dismiss.onclick=()=>dialog.close();
   toggle.onclick=play.onclick=togglePlayback;
   create.onclick=()=>{dialog.close();openSetup();};
-  media.addEventListener('ended',()=>{if(dialog.open&&mode==='video')finish();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)pause();});
   document.addEventListener('till-preferences',()=>{if(dialog.open&&preferences.reduced())showSummary();});
   dialog.addEventListener('close',()=>{if(dialog.open)return;pause();if(!sheet.open)replay.focus();});

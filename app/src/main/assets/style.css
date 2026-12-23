@@ -15,7 +15,6 @@
 #welcome-intro{padding:0;width:min(94vw,420px);max-height:94vh;background:#172a20;color:#f8f4e7;box-shadow:0 12px 52px #0b1f1966}
 #welcome-intro::backdrop{background:#11241be8}
 .intro-frame{position:relative;display:grid;place-items:center;background:#1a3023;height:min(70vh,720px);isolation:isolate}
-.intro-frame video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .intro-live{position:relative;z-index:1;text-align:center;display:grid;inset:0;width:100%;height:100%;padding:8% 7% 11%;grid-template-rows:auto 1fr;pointer-events:none}
 .intro-label{font-weight:700;letter-spacing:.25em;font-size:.72rem;color:#d5dfc5}
 .intro-scene{align-self:center;padding:18px 8px;display:grid;gap:8px;justify-items:center}
@@ -30,7 +29,6 @@
 .intro-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:10px 14px 14px}
 .intro-controls button{color:#f8f4e7;border-color:#879d83}
 #intro-create,#leave-intro{background:#dceaa5;border-color:#dceaa5;color:#182d24}
-.intro-controls:has(#intro-create:not([hidden])) #leave-intro{background:transparent;color:#f8f4e7;border-color:#879d83}
 
 .today-title{font-size:1.65rem;margin:20px 0 10px;letter-spacing:-.05em}
 .hero{background:linear-gradient(139deg,#16372a,#24503a);box-shadow:0 8px 21px #1a322420}
@@ -86,7 +84,7 @@ nav button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
 }
 
 /* Phase 3: the welcome screen and walkthrough use only bundled assets. */
-#export-budget[hidden],#intro-video-fallback[hidden]{display:none!important}
+#export-budget[hidden]{display:none!important}
 .first-run{margin:clamp(1.4rem,5vh,2.6rem) auto 0;text-align:left;overflow-wrap:anywhere;max-width:25rem}
 .first-run h1{font-size:clamp(1.95rem,9vw,2.6rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 .55rem}
 .first-sub{margin:0 0 1.45rem;max-width:31ch;color:#43594e;font-size:1.025rem}
@@ -117,25 +115,23 @@ main:has(.first-run) .app-footer{margin-top:.35rem}
 .intro-phase:not(.intro-summary){animation:intro-step-in .28s ease-out both}
 .intro-summary ul{text-align:left;margin:.5rem 0;padding-inline-start:1.15rem}
 .intro-summary li+li{margin-top:.45rem}
-#intro-video-fallback{font-size:.85rem}
 @keyframes intro-step-in{from{opacity:0;transform:translateY(7px)}}
 @media(prefers-reduced-motion:reduce){
   .ring-enter .first-ring-fill,.intro-phase:not(.intro-summary){animation:none}
 }
 #intro-state:not(:empty){width:auto;height:auto;min-height:0;left:50%;transform:translateX(-50%);padding:.35rem .65rem;font-size:.82rem}
-.intro-video-caption{align-self:end;background:#14261ce8;padding:.5rem;border-radius:.6rem}
 
-/* The live walkthrough matches the welcome. The video keeps its original palette. */
-#welcome-intro:not(.intro-video-mode){background:#fafaf4;color:#173b2c}
-#welcome-intro:not(.intro-video-mode) .intro-frame{background:#f1f4e8}
-#welcome-intro:not(.intro-video-mode) .intro-label,
-#welcome-intro:not(.intro-video-mode) .intro-scene p{color:#43594e}
-#welcome-intro:not(.intro-video-mode) .intro-amount{color:#173b2c}
-#welcome-intro:not(.intro-video-mode) .intro-example{background:#e3eddd;border:0}
-#welcome-intro:not(.intro-video-mode) .intro-controls button{color:#173b2c;border-color:#b9c4b9}
-#welcome-intro:not(.intro-video-mode) #intro-create{background:#183e30;color:white;border-color:#183e30}
-#welcome-intro:not(.intro-video-mode) .intro-controls #leave-intro{background:transparent;color:#173b2c}
-#welcome-intro:not(.intro-video-mode) #intro-toggle:focus-visible{outline-color:#173b2c}
+/* One walkthrough; a static version respects reduced motion. */
+#welcome-intro{background:#fafaf4;color:#173b2c}
+#welcome-intro .intro-frame{background:#f1f4e8}
+#welcome-intro .intro-label,
+#welcome-intro .intro-scene p{color:#43594e}
+#welcome-intro .intro-amount{color:#173b2c}
+#welcome-intro .intro-example{background:#e3eddd;border:0}
+#welcome-intro .intro-controls button{color:#173b2c;border-color:#b9c4b9}
+#welcome-intro #intro-create{background:#183e30;color:white;border-color:#183e30}
+#welcome-intro .intro-controls #leave-intro{background:transparent;color:#173b2c}
+#welcome-intro #intro-toggle:focus-visible{outline-color:#173b2c}
 
 /* Quiet balance card and amount-first setup. */
 .hero{background:#fff;color:#173b2c;border:1px solid #dbe3d8;box-shadow:none}
