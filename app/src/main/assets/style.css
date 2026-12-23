@@ -15,7 +15,6 @@
 #welcome-intro{padding:0;width:min(94vw,420px);max-height:94vh;background:#172a20;color:#f8f4e7;box-shadow:0 12px 52px #0b1f1966}
 #welcome-intro::backdrop{background:#11241be8}
 .intro-frame{position:relative;display:grid;place-items:center;background:#1a3023;height:min(70vh,720px);isolation:isolate}
-.intro-frame video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .intro-live{position:relative;z-index:1;text-align:center;display:grid;inset:0;width:100%;height:100%;padding:8% 7% 11%;grid-template-rows:auto 1fr;pointer-events:none}
 .intro-label{font-weight:700;letter-spacing:.25em;font-size:.72rem;color:#d5dfc5}
 .intro-scene{align-self:center;padding:18px 8px;display:grid;gap:8px;justify-items:center}
@@ -30,7 +29,6 @@
 .intro-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:10px 14px 14px}
 .intro-controls button{color:#f8f4e7;border-color:#879d83}
 #intro-create,#leave-intro{background:#dceaa5;border-color:#dceaa5;color:#182d24}
-.intro-controls:has(#intro-create:not([hidden])) #leave-intro{background:transparent;color:#f8f4e7;border-color:#879d83}
 
 .today-title{font-size:1.65rem;margin:20px 0 10px;letter-spacing:-.05em}
 .hero{background:linear-gradient(139deg,#16372a,#24503a);box-shadow:0 8px 21px #1a322420}
@@ -48,27 +46,114 @@
 
 .purchase-preview{border:1px solid #ccd9cf;background:#f1f6ef;border-radius:12px;margin:0 0 12px;padding:12px;color:#263f33}.purchase-preview span{font-weight:700}.purchase-preview small{display:block;color:#51635a;margin-top:4px}.purchase-preview [role=status]:not(:empty){margin-top:6px;font-weight:650}.purchase-preview .preview-over{color:#852f25}
 
-/* A small glass lens on the current tab. The white pill above is the fallback. */
+
+/* Keep the system picker out of layout even though the generic input rule uses display:block. */
+#backup-file[hidden],#backup-submit[hidden]{display:none}
+.backup-picker{padding:16px;background:#eef3e9;border:1px solid #d5dfd3;border-radius:16px}
+.backup-picker p{margin:10px 0 14px;color:#385347}
+.backup-picker button{width:100%}
+.backup-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#dbe9db;color:#214836}
+
+/* A darker, softly lit track gives the translucent lens something to blur. */
+nav{background:#114c3e;padding:5px;gap:4px;border-radius:22px}
+nav button{min-width:0;padding-inline:5px;color:#f0f8f3;border-radius:17px}
+nav [aria-current=page]{background:#ddf6e8;color:#0b3227;box-shadow:0 2px 5px #07291f62}
 @supports ((backdrop-filter:blur(6px)) or (-webkit-backdrop-filter:blur(6px))){
-  nav{background:linear-gradient(116deg,#dfe8d9 0%,#e9eae1 58%,#dce7db 100%)}
+  nav{
+    background:radial-gradient(ellipse at 13% -28%,#3a745f 0%,transparent 47%),
+      radial-gradient(ellipse at 91% 142%,#2d705d 0%,transparent 55%),linear-gradient(110deg,#124f41,#0d3f35 65%,#1a6452);
+    box-shadow:inset 0 1px 0 #ffffff38,inset 0 -1px 1px #06282055
+  }
   nav [aria-current=page]{
-    background:linear-gradient(152deg,#fffC 0%,#fff8 54%,#f8ffef72 100%);
-    -webkit-backdrop-filter:blur(6px) saturate(130%);
-    backdrop-filter:blur(6px) saturate(130%);
-    box-shadow:inset 0 0 0 1px #fffd,inset 0 -2px 1px #b5c9b84d,0 2px 5px #1a382324;
+    background:linear-gradient(156deg,#f9fff2e8 0%,#d2f8e5c7 45%,#99e1c5bc 100%);
+    -webkit-backdrop-filter:blur(8px) saturate(135%);
+    backdrop-filter:blur(8px) saturate(135%);
+    box-shadow:inset 0 1px 1px #fffe,inset 0 0 0 1px #d4fff0bf,
+      inset 0 -3px 4px #47aa8060,0 3px 7px #06251e78;
   }
 }
-nav button:focus-visible{outline:2px solid #214836;outline-offset:-3px}
+nav button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
 @media (prefers-reduced-transparency:reduce){
-  nav{background:#e8eae2}
-  nav [aria-current=page]{
-    background:#fff;
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
-    box-shadow:0 1px 3px #0001;
-  }
+  nav{background:#114c3e}
+  nav [aria-current=page]{background:#ddf6e8;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 }
 @media (forced-colors:active){
+  nav button{color:ButtonText}
   nav [aria-current=page]{background:Canvas;color:CanvasText;box-shadow:none;outline:2px solid Highlight;outline-offset:-3px}
   nav button:focus-visible{outline:2px dashed CanvasText;outline-offset:-5px}
+}
+
+/* Phase 3: the welcome screen and walkthrough use only bundled assets. */
+#export-budget[hidden]{display:none!important}
+.first-run{margin:clamp(1.4rem,5vh,2.6rem) auto 0;text-align:left;overflow-wrap:anywhere;max-width:25rem}
+.first-run h1{font-size:clamp(1.95rem,9vw,2.6rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 .55rem}
+.first-sub{margin:0 0 1.45rem;max-width:31ch;color:#43594e;font-size:1.025rem}
+.first-art{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;padding:.75rem .9rem;margin-bottom:1.45rem;background:#eaf0e3;color:#173b2c;border-radius:17px}
+.first-example{min-width:0}
+.first-example span,.first-example strong{display:block}
+.first-example span{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:#43594e}
+.first-example strong{font-size:.95rem}
+.first-ring{display:block;width:min(100%,3.3rem);height:auto;flex:none}
+.first-ring circle{fill:none;stroke-width:8}
+.first-ring-track{stroke:#c7d6bf}
+.first-ring-fill{stroke:#367555;stroke-linecap:round;stroke-dasharray:71 100}
+.ring-enter .first-ring-fill{animation:first-ring-draw .8s ease-out both}
+@keyframes first-ring-draw{from{stroke-dasharray:0 100}}
+.first-ring text{font:700 45px Roboto,system-ui,sans-serif;fill:#173b2c}
+.first-actions{display:grid;justify-items:center;gap:.2rem}
+.first-actions button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.first-actions .primary{width:100%}
+.first-actions .text{font-size:.95rem}
+main:has(.first-run) .app-footer{margin-top:.35rem}
+.first-trust{font-size:.85rem;color:#43594e;margin:.85rem auto 0;text-align:center;max-width:38ch}
+#first-plan-success:empty{margin:0}
+.intro-frame{height:auto;min-height:min(52vh,29rem)}
+.intro-live{height:auto;min-width:0;padding:1.2rem .9rem;gap:.65rem}
+.intro-phase b.intro-amount,.intro-phase b{font-family:Roboto,system-ui,sans-serif}
+.intro-phase p{font-size:1rem}
+.intro-phase .intro-example{overflow-wrap:anywhere}
+.intro-phase:not(.intro-summary){animation:intro-step-in .28s ease-out both}
+.intro-summary ul{text-align:left;margin:.5rem 0;padding-inline-start:1.15rem}
+.intro-summary li+li{margin-top:.45rem}
+@keyframes intro-step-in{from{opacity:0;transform:translateY(7px)}}
+@media(prefers-reduced-motion:reduce){
+  .ring-enter .first-ring-fill,.intro-phase:not(.intro-summary){animation:none}
+}
+#intro-state:not(:empty){width:auto;height:auto;min-height:0;left:50%;transform:translateX(-50%);padding:.35rem .65rem;font-size:.82rem}
+
+/* One walkthrough; a static version respects reduced motion. */
+#welcome-intro{background:#fafaf4;color:#173b2c}
+#welcome-intro .intro-frame{background:#f1f4e8}
+#welcome-intro .intro-label,
+#welcome-intro .intro-scene p{color:#43594e}
+#welcome-intro .intro-amount{color:#173b2c}
+#welcome-intro .intro-example{background:#e3eddd;border:0}
+#welcome-intro .intro-controls button{color:#173b2c;border-color:#b9c4b9}
+#welcome-intro #intro-create{background:#183e30;color:white;border-color:#183e30}
+#welcome-intro .intro-controls #leave-intro{background:transparent;color:#173b2c}
+#welcome-intro #intro-toggle:focus-visible{outline-color:#173b2c}
+
+/* Quiet balance card and amount-first setup. */
+.hero{background:#fff;color:#173b2c;border:1px solid #dbe3d8;box-shadow:none}
+.hero strong{color:#173b2c}
+.hero .hero-kicker,.hero .pace{color:#43594e}
+.hero .track{background:#e5eee2;height:6px}
+.hero .track span{background:#4c805e}
+.hero.over-budget{background:#f9eee7;border-color:#ead7cb;color:#633b2b}
+.hero.over-budget strong,.hero.over-budget .hero-kicker,.hero.over-budget .pace{color:#633b2b}
+.home-actions .primary{box-shadow:none}
+.panel.balance-explainer{padding:0 5px;background:transparent;border-radius:0;border-top:1px solid #dbe3d8}
+#sheet:has(form[data-setup]){padding:22px;max-height:92dvh}
+#sheet form[data-setup] .buttons{position:sticky;bottom:-22px;z-index:1;background:#fafaf4;padding:10px 0 12px;border-top:1px solid #dbe3d8;flex-wrap:wrap}
+#sheet form[data-setup] .buttons .primary{flex:1}
+#sheet form[data-setup] .setup-amount input{background:#edf2e8;border-color:#c5d3c2;font-size:1.85rem;font-weight:700;color:#173b2c;padding:12px}
+#setup-details{margin:12px 0}
+#setup-details summary{cursor:pointer;padding:13px 0;font-weight:600}
+#setup-details[open]{border-top:1px solid #dbe3d8}
+#sheet form[data-setup] #setup-details .income-entry{border:0;padding:0;min-inline-size:0}
+#sheet form[data-setup] #setup-details .income-entry+ .income-entry{margin-top:12px;border-top:1px solid #dbe3d8}
+@media(max-width:480px){
+  #sheet:has(form[data-setup]){width:100%;max-width:none;max-height:100%;height:100%;height:100dvh;margin:0;border-radius:0}
+  #sheet form[data-setup]{min-height:100%;display:flex;flex-direction:column}
+  #sheet form[data-setup] #fields{flex:1}
 }
