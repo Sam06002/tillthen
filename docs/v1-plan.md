@@ -8,7 +8,11 @@ A person who has just been paid can set aside savings, choose spending limits fo
 
 Use this example throughout design and testing. A user plans ₹1,000 through the 7th and ₹5,000 in total through the 15th. They spend ₹800 before the first deadline. On the 7th they have ₹200 left. On the 8th they have ₹4,200 through the 15th. A ₹350 purchase on the 8th leaves ₹3,850. Spending power depends on the expenses the user has logged. The interface must make that basis clear.
 
-## Starting point
+## December 24 beta implementation
+
+The owner approved the Calm Money design board. Preserve the existing four-tab navigation, offline engine, sample isolation and encrypted backup format. The first increment updates the welcome and optional first-launch walkthrough, Today purchase check and reusable visual tokens. The single 12-second live intro holds the four rollover beats; existing cycles, setup drafts and storage recovery bypass it. Activity filters, Insights and named set-asides already ship in the beta. Future Goals and recurring commitments remain out of scope until the beta is stable. Physical Android testing and signing are separate release gates.
+
+## Historical starting point
 
 The reviewed main branch is Android v0.6, commit a45984c. It already has manual income and expenses, savings and investing set-asides, daily and weekly suggestions, custom deadlines, rollover, monthly/four-week/custom payday schedules, closed-cycle expense correction, a sample plan, and an offline Android WebView. Plan already displays both stretch amounts and cumulative totals. Early-payday edits have an adjustment preview, and the sample now has an explicit final allocation. Cover these behaviors with regression tests.
 

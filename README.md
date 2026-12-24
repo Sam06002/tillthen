@@ -13,7 +13,7 @@ Till Then is a personal payday budget planner, not a bank-balance tracker. It ca
 - Preview a purchase's impact before saving it. Edit, delete or correct an earlier expense.
 - Keep completed cycles in history. Optionally add a positive closing amount once to the new cycle.
 
-A single animated walkthrough explains how the budget rolls forward. Pause, skip or replay it; reduced motion offers a static summary.
+Calm Money. Clear Decisions. The welcome screen and Today share the same forest-green visual system. A single 12-second animated walkthrough explains rollover on the first launch; pause, skip or replay it. Reduced motion offers a static summary.
 
 ## Screens
 
@@ -52,7 +52,7 @@ git clone https://github.com/Sam06002/tillthen.git
 cd tillthen
 ```
 
-Open `app/src/main/assets/index.html` in Chrome or Brave, choose **Explore sample plan**, and experiment without saving personal records. Or serve a loopback-only preview:
+Open `app/src/main/assets/index.html` in Chrome or Brave, choose **Explore a sample plan**, and experiment without saving personal records. Or serve a loopback-only preview:
 
 ```sh
 python3 tools/phone-preview.py --bind 127.0.0.1

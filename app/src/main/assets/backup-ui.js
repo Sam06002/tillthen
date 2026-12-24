@@ -97,7 +97,7 @@ const backupSummary=(records)=>{
     try {
       if(candidate){
         storeCycles(localStorage,key,candidate);
-        try{localStorage.removeItem(setupDraftKey);}catch{}
+        try{localStorage.removeItem(setupDraftKey);localStorage.setItem(introSeenKey,"1");}catch{}
         cycles=candidate;
         storageIssue=false;
         index=landingCycleIndex(cycles,localDay());
@@ -114,6 +114,7 @@ const backupSummary=(records)=>{
         if(pass!==backupForm.elements.repeat.value){status.textContent='The two passphrases differ.';return;}
         if(pass.length<12){status.textContent='Use at least 12 characters for the passphrase.';return;}
         const data=storageIssue?{rescue:true,raw:localStorage.getItem(key)??localStorage.getItem('finco.cycles.v1')}: {schema:2,cycles};
+        status.textContent="Working…";
         const encrypted=await Backup.encrypt(data,pass);
         if(operation!==generation)return;
         if(bridge){bridge.postMessage(JSON.stringify({action:'save',file:encrypted}));return;}
@@ -122,6 +123,7 @@ const backupSummary=(records)=>{
         setTimeout(()=>URL.revokeObjectURL(link.href),1000);
         recordBackup();dialog.close();notice.textContent='Encrypted file prepared for download.';
       }else{
+        status.textContent="Working…";
         const payload=await Backup.decrypt(file,pass);
         if(operation!==generation)return;
         if(payload.schema!==2)throw Error();

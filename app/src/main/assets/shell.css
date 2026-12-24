@@ -306,3 +306,98 @@ body #sheet form[data-setup] #title{margin-top:8px}
 body #sheet form[data-setup] .buttons{flex:none;position:static;flex-wrap:wrap;padding:10px 0 0;margin:0;box-shadow:none}
 body #sheet form[data-setup] #cancel{color:var(--text-primary);background:var(--bg-surface-elevated)}
 @media(max-height:420px){body #sheet:has(form[data-setup])[open]>.bottom-handle{display:none}}
+
+/* Calm Money: a single reading surface and financial hierarchy. */
+:root { --space-1:8px; --space-2:16px; --space-3:24px; --radius-card:20px; --radius-control:14px; }
+body .brand {font-size:1.35rem}
+body .first-run {margin:clamp(2rem,8vh,4rem) auto 0; max-width:26rem;overflow-wrap:anywhere}
+body .first-run h1 {font-size:clamp(2.15rem,10vw,2.9rem);line-height:1.08;letter-spacing:-.045em;margin:10px 0 14px}
+body .first-run h1 span {display:block;color:var(--status-safe)}
+body .first-sub {font-size:1rem;line-height:1.5;margin:0 0 var(--space-3);max-width:34ch}
+body .first-art {display:flex;flex-wrap:wrap;align-items:center;padding:var(--space-2);gap:var(--space-2);margin:0 0 var(--space-2);border-radius:var(--radius-card)}
+body .first-ring-wrap {flex:0 1 min(100%,5rem);min-width:0}
+body .first-ring {display:block;width:100%;height:auto;max-width:104px}
+.first-ring circle {fill:none;stroke-width:8}
+.first-ring-fill {stroke-linecap:round;stroke-dasharray:71 100}
+.first-ring text {font:700 45px Roboto,system-ui,sans-serif}
+.ring-enter .first-ring-fill {animation:first-ring-draw .8s ease-out both}
+@keyframes first-ring-draw {from {stroke-dasharray:0 100}}
+@media(prefers-reduced-motion:reduce){.ring-enter .first-ring-fill{animation:none}}
+body .first-example {min-width:0}
+body .first-example span,body .first-example strong {display:block}
+body .first-example span {font-size:.69rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+body .first-art .first-example strong {font-size:clamp(1.65rem,8vw,2.2rem);margin:6px 0}
+body .first-example small {display:block;line-height:1.4}
+body .first-actions {display:grid;gap:10px}
+body .first-actions button {width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;border-radius:var(--radius-control)}
+body .first-trust {font-size:.85rem;line-height:1.5;text-align:center;margin:var(--space-2) auto 0;max-width:38ch}
+body main:has(.first-run) .app-footer {margin-top:10px}
+body main:has(.first-run) .app-footer .text {color:var(--status-safe);font-weight:600}
+body #app nav {background:var(--bg-surface);border-radius:22px}
+body #app nav button[aria-current=page] {background:var(--bg-surface-elevated);box-shadow:none}
+body .surface-card,body .recent-card,body .balance-explainer,body #ledger-results{border-radius:var(--radius-card)}
+body .purchase-entry {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin:-4px 0 10px}
+body .purchase-entry .text {color:var(--status-safe);padding-left:0}
+body .purchase-entry small {flex:1 1 115px;text-align:right}
+body .purchase-preview {border:0;border-radius:var(--radius-control);padding:var(--space-2)}
+body .purchase-balance {display:block;font-size:1.65rem;line-height:1.25;letter-spacing:-.03em;overflow-wrap:anywhere;margin:2px 0}
+body .purchase-preview #purchase-label {font-size:.875rem}
+body .today-dock .primary {box-shadow:none}
+body .balance-explainer .rollover-math {grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+body #welcome-intro {border-radius:26px;width:min(calc(100% - 24px),460px);padding:var(--space-2);max-height:calc(100% - 24px)}
+body #welcome-intro .intro-heading {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+body #welcome-intro .intro-heading .intro-label {letter-spacing:.12em;text-transform:uppercase;font-size:.73rem}
+body #welcome-intro #leave-intro {border:0;background:transparent;color:var(--status-safe)}
+.intro-progress {display:flex;gap:6px;margin:4px 0 var(--space-2)}
+.intro-progress span {height:4px;flex:1;background:var(--line);border-radius:4px}
+.intro-progress .is-filled {background:var(--status-safe)}
+body #welcome-intro .intro-frame {min-height:0;background:transparent;border-radius:var(--radius-card)}
+body #welcome-intro .intro-live {display:block;padding:0}
+body #welcome-intro .intro-scene {display:block;padding:0;text-align:left}
+body #welcome-intro .intro-example {width:100%;min-height:min(46vh,300px);display:flex;flex-direction:column;justify-content:center;padding:var(--space-3);gap:12px;border-radius:var(--radius-card);overflow-wrap:anywhere}
+body #welcome-intro .intro-example p:first-child {align-self:flex-start;font-weight:650;font-size:.75rem;background:#FFFFFF1A;border-radius:8px;padding:5px 8px}
+body #welcome-intro .intro-amount {font-size:clamp(2.5rem,11vw,3.5rem);line-height:1.12;font-family:Roboto,system-ui,sans-serif}
+body #welcome-intro .intro-controls {padding:var(--space-2) 0 0;gap:8px;justify-content:stretch}
+body #welcome-intro .intro-controls button {flex:1 1 100%;border-radius:var(--radius-control)}
+body #welcome-intro .intro-summary {padding:var(--space-2);border-radius:var(--radius-card);background:var(--bg-surface-elevated);overflow-wrap:anywhere}
+body #welcome-intro .intro-summary b {font:650 1.25rem/1.3 Roboto,system-ui,sans-serif}
+body #welcome-intro .intro-summary ul {margin:10px 0 0}
+body #welcome-intro .intro-summary li {padding:6px 0}
+@media(max-height:420px){body #welcome-intro .intro-example{min-height:0;padding:16px}}
+
+body .purchase-entry {margin:0 0 8px;justify-content:flex-start}
+body .purchase-entry .text {font-size:.875rem}
+body #sheet:has(#purchase-label)[open] {display:flex;flex-direction:column;overflow:hidden}
+body #sheet:has(#purchase-label)[open]>.bottom-handle {flex:0 0 44px}
+body #sheet form:has(#purchase-label) {display:flex;flex-direction:column;min-height:0;flex:1}
+body #sheet form:has(#purchase-label) .sheet-content {flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:0 3px 8px}
+body #sheet form:has(#purchase-label) #title {margin:8px 0 16px}
+body #sheet form:has(#purchase-label) .buttons {flex:none;flex-wrap:wrap;background:var(--bg-surface);padding-top:10px}
+body #sheet form:has(#purchase-label) .buttons .primary {flex:1;min-width:0}
+body .quick-categories {border:0;background:none;padding:0;margin:12px 0;min-inline-size:0}
+body .quick-categories legend {font-size:.875rem;font-weight:600}
+body .category-pills {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+body .category-pills label {display:flex;align-items:center;gap:6px;margin:0;min-height:44px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--bg-surface);font-size:.82rem;max-width:100%;overflow-wrap:anywhere}
+body .category-pills input {width:16px;height:16px;min-height:16px;margin:0;padding:0;flex-shrink:0;accent-color:var(--status-safe)}
+body .category-pills label:has(input:checked) {background:var(--bg-surface-elevated);border-color:var(--status-safe)}
+@supports selector(:has(*)) {
+ body .category-pills label {position:relative}
+ body .category-pills input {position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+ body .category-pills label:has(input:focus-visible) {outline:2px solid var(--focus);outline-offset:2px}
+}
+@media(max-height:420px){body #sheet:has(#purchase-label)[open]>.bottom-handle {display:none}}
+
+body .demo {gap:8px;margin-top:8px}
+body .demo .tag {min-width:0;font-size:.75rem;white-space:nowrap;padding:6px 9px}
+body .demo .text {font-size:.8rem;min-width:0;padding:6px;overflow-wrap:anywhere}
+body .hero .pace span {display:block;font-size:.76rem;line-height:1.35;font-weight:500;color:var(--hero-muted);margin-bottom:4px}
+body .hero.over-budget .pace span {color:var(--text-secondary)}
+body .hero .pace b {display:block;font-size:.99rem;line-height:1.35}
+body .hero .hero-pace {gap:6px 10px}
+body .hero .hero-pace .sub {margin:5px 0 0}
+body .hero .status-pill {margin:0}
+body #welcome-intro .intro-heading .text {white-space:nowrap;font-size:.875rem}
+body #sheet form:has(#purchase-label) .buttons {border-top:1px solid var(--line)}
+body #sheet form:has(#purchase-label) .expense-details {margin:0}
+body #sheet form:has(#purchase-label) .sheet-content {scroll-padding-bottom:8px}
+@media(max-width:360px){body .today-heading{margin:12px 0 14px}body .hero .hero-pace{margin-top:12px;padding-top:10px}body .today-dock button{font-size:.85rem}}

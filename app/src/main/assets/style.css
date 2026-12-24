@@ -85,27 +85,6 @@ nav button:focus-visible{outline:2px dashed currentColor;outline-offset:-5px}
 
 /* Phase 3: the welcome screen and walkthrough use only bundled assets. */
 #export-budget[hidden]{display:none!important}
-.first-run{margin:clamp(1.4rem,5vh,2.6rem) auto 0;text-align:left;overflow-wrap:anywhere;max-width:25rem}
-.first-run h1{font-size:clamp(1.95rem,9vw,2.6rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 .55rem}
-.first-sub{margin:0 0 1.45rem;max-width:31ch;color:#43594e;font-size:1.025rem}
-.first-art{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;padding:.75rem .9rem;margin-bottom:1.45rem;background:#eaf0e3;color:#173b2c;border-radius:17px}
-.first-example{min-width:0}
-.first-example span,.first-example strong{display:block}
-.first-example span{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:#43594e}
-.first-example strong{font-size:.95rem}
-.first-ring{display:block;width:min(100%,3.3rem);height:auto;flex:none}
-.first-ring circle{fill:none;stroke-width:8}
-.first-ring-track{stroke:#c7d6bf}
-.first-ring-fill{stroke:#367555;stroke-linecap:round;stroke-dasharray:71 100}
-.ring-enter .first-ring-fill{animation:first-ring-draw .8s ease-out both}
-@keyframes first-ring-draw{from{stroke-dasharray:0 100}}
-.first-ring text{font:700 45px Roboto,system-ui,sans-serif;fill:#173b2c}
-.first-actions{display:grid;justify-items:center;gap:.2rem}
-.first-actions button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.first-actions .primary{width:100%}
-.first-actions .text{font-size:.95rem}
-main:has(.first-run) .app-footer{margin-top:.35rem}
-.first-trust{font-size:.85rem;color:#43594e;margin:.85rem auto 0;text-align:center;max-width:38ch}
 #first-plan-success:empty{margin:0}
 .intro-frame{height:auto;min-height:min(52vh,29rem)}
 .intro-live{height:auto;min-width:0;padding:1.2rem .9rem;gap:.65rem}
@@ -117,7 +96,7 @@ main:has(.first-run) .app-footer{margin-top:.35rem}
 .intro-summary li+li{margin-top:.45rem}
 @keyframes intro-step-in{from{opacity:0;transform:translateY(7px)}}
 @media(prefers-reduced-motion:reduce){
-  .ring-enter .first-ring-fill,.intro-phase:not(.intro-summary){animation:none}
+  .intro-phase:not(.intro-summary){animation:none}
 }
 #intro-state:not(:empty){width:auto;height:auto;min-height:0;left:50%;transform:translateX(-50%);padding:.35rem .65rem;font-size:.82rem}
 

@@ -4,6 +4,7 @@
 const setupDraftKey='tillthen.setup.draft';
 function openSetup(existing=false, resumed=null, repace=false) {
   const original = existing ? plan : null;
+  const sampleEdit=existing&&demo;
   const today=localDay();
   const last=cycles.reduce((latest,c)=>!latest||c.payday>latest.payday?c:latest,null);
   const followsClosedCycle=!existing&&last&&last.payday<=today;
@@ -51,6 +52,7 @@ function openSetup(existing=false, resumed=null, repace=false) {
       .map(name=>form.elements[name]);
   }
   function remember(){
+    if(sampleEdit)return;
     const values=draftControls().map(x=>x.value);
     const snapshot={existing,repace,originalStart:original?.start,step,pace,given,lastSplit,datePreview,draft,values,checkpointInputMode:"cumulative"};
     try{localStorage.setItem(setupDraftKey,JSON.stringify(snapshot));}catch{}
@@ -222,7 +224,7 @@ function openSetup(existing=false, resumed=null, repace=false) {
     }
     remember();
   };
-  const clearDraft=()=>{try{localStorage.removeItem(setupDraftKey);}catch{}};
+  const clearDraft=()=>{if(sampleEdit)return;try{localStorage.removeItem(setupDraftKey);}catch{}};
   const reset = () => {
     clearDraft();
     form.removeEventListener('input',remember);
@@ -246,7 +248,7 @@ function openSetup(existing=false, resumed=null, repace=false) {
       schedule:draft.schedule,paydayAnchor:draft.schedule==='monthly'?draft.paydayAnchor:null,
       pace:repace?pace:(original?.pace||pace),marks:draft.marks,expenses:original?.expenses||[]};
     const firstPlan=!existing&&!cycles.length;
-    if(savePlan(ensureFinalBudget(next,0), existing?index:cycles.length, false)){
+    if(savePlan(ensureFinalBudget(next,0), existing?index:cycles.length, sampleEdit)){
       clearDraft();tab='Today';render();
       if(firstPlan){
         const success=document.querySelector('#first-plan-success');
@@ -267,9 +269,9 @@ function openSetup(existing=false, resumed=null, repace=false) {
         fields.querySelector('#setup-details').open=true;
         return msg('Each income needs a positive amount and a received date within this cycle, no later than today.');
       }
-      if(cycles.some((c,i)=>(!existing||i!==index)&&draft.start<c.payday&&c.start<draft.payday))
+      if(!sampleEdit&&cycles.some((c,i)=>(!existing||i!==index)&&draft.start<c.payday&&c.start<draft.payday))
         return msg('These dates overlap another pay cycle.');
-      const gap=cycleGap(draft.start,draft.payday,original);
+      const gap=sampleEdit?'':cycleGap(draft.start,draft.payday,original);
       if(gap)return msg(gap);
       if(original){
         const excluded=[...original.expenses,...(original.extras||[])].filter(x=>x.date<draft.start||x.date>=draft.payday);
