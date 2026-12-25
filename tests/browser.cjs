@@ -91,6 +91,8 @@ const {tmpdir}=require('node:os');
       await page.addStyleTag({content:'html{font-size:32px}'});
       await page.setViewportSize({width:320,height:320});
       const sheet=page.locator('#sheet'), next=page.locator('#form .primary'), cancel=page.locator('#cancel');
+      // The footer must remain anchored after the entrance animation has settled.
+      await sheet.evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
       const bounds=await next.boundingBox(), cancelBounds=await cancel.boundingBox();
       assert.ok(bounds&&cancelBounds&&bounds.y+bounds.height<=320&&cancelBounds.y+cancelBounds.height<=320);
       assert.ok(bounds.height>=44&&cancelBounds.height>=44);
