@@ -232,6 +232,8 @@ const {tmpdir}=require('node:os');
       for(const accent of ['Pine','Tide','Iris','Clay']){
         await click(animated,'Settings');await click(animated,mode);await click(animated,accent);
         await click(animated,'Done');
+        // Theme colours transition; test the fully rendered destination palette.
+        await animated.locator('.today-dock .primary').evaluate(el=>Promise.all(el.getAnimations().map(animation=>animation.finished.catch(()=>{}))));
         const contrast=await animated.evaluate(()=>{
           const channel=x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;};
           const rgb=s=>s.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number);
