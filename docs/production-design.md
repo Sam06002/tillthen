@@ -2,9 +2,10 @@
 
 The December 17 design concept is a visual reference, not an alternate budget engine. The shared bundled UI remains the source of truth for Android and the local preview.
 
-## Implemented on the development branch
+## V1.0.3 animated preview
 
-- Forest-green light/dark tokens, offline system font, large tabular amounts, consistent surfaces and a floating icon navigation bar.
+- Calm Money foundation with Pine (default), Tide, Iris and Clay accents; visual System/Light/Dark settings, optional decorative waves, offline system font, large tabular amounts, consistent surfaces and a floating icon navigation bar.
+- A mounted navigation indicator slides over 310 ms, directional screens enter over 235 ms, and sheets lift over 255 ms. Device reduced motion takes precedence over app preference. Activity uses locally drawn category icons, and Insights charts dated cumulative spend against an even pace.
 - Welcome example, a single animated walkthrough with reduced-motion summary, sample-mode isolation, setup, Today, Plan, Activity, Insights and Settings/Vault. The Today card separates the spending deadline from next payday and explains that the amount is based on logged activity.
 - Current and upcoming checkpoint edits use cumulative limits; the persisted record still contains exact integer-paise stretches. Adjacent later cumulative limits remain fixed when a checkpoint changes. Closed checkpoints are read-only, and removal combines allocations with the following stretch with Undo.
 - The existing encrypted backup format, stored balances, sample isolation, and Android application ID remain intact. The debug preview uses the existing isolated package suffix.

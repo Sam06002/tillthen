@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Till Then</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shell.css"></head><body><main><header><b class="brand"><i>≋</i> Till Then</b><button id="settings-open" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.5-1.8 1.8v2.8l1.8 1.8-2 3.5-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.5 1.8-1.8v-2.8L3.1 8.9l2-3.5 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="2.6"/></svg></button></header><p id="first-plan-success" class="sub" role="status"></p><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button><button type="button" class="text" id="export-budget" hidden>Export backup</button>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Till Then</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="shell.css"><link rel="stylesheet" href="appearance.css"></head><body><main><header><b class="brand"><i aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round"><path d="M4 12c8-12 16 7 24-5M4 18c8-12 16 7 24-5M4 24c8-12 16 7 24-5"/></svg></i> Till Then</b><span id="sample-badge"></span><button id="settings-open" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3h4l.6 2.5 2 .9 2.3-1.2 2 3.5-1.8 1.8v2.8l1.8 1.8-2 3.5-2.3-1.2-2 .9L14 21h-4l-.6-2.5-2-.9-2.3 1.2-2-3.5 1.8-1.8v-2.8L3.1 8.9l2-3.5 2.3 1.2 2-.9z"/><circle cx="12" cy="12" r="2.6"/></svg></button></header><p id="first-plan-success" class="sub" role="status"></p><div id="app"></div><footer class="app-footer"><button class="text" type="button" id="replay-intro">Watch intro</button><button type="button" class="text" id="export-budget" hidden>Export backup</button>
 <button type="button" class="text" id="import-budget">Restore backup</button><p id="backup-notice" role="status"></p></footer></main>
 <dialog id="welcome-intro" aria-label="Welcome to Till Then">
   <div class="intro-heading"><span class="intro-label">A little more clarity</span><button class="text" type="button" id="leave-intro" aria-label="Skip intro">Skip</button></div>
@@ -20,20 +20,32 @@
 <div id="undo-notice" hidden><span id="undo-message" role="status"></span><button type="button" class="text" id="undo-action">Undo</button></div>
 <dialog id="preferences-dialog" aria-labelledby="preferences-title">
 <h2 id="preferences-title">Settings &amp; Vault</h2>
-<section class="panel" aria-label="Encrypted backups"><h2>Encrypted backup</h2>
+<section class="looks">
+<h3>Appearance</h3>
+<div class="modes" role="group" aria-label="Choose colour mode">
+<button type="button" data-mode="system"><i aria-hidden="true"></i>System</button>
+<button type="button" data-mode="light"><i aria-hidden="true"></i>Light</button>
+<button type="button" data-mode="dark"><i aria-hidden="true"></i>Dark</button>
+</div>
+<div class="colour-heading"><h3>Accent colour</h3><span id="accent-name"></span></div>
+<div class="swatches" role="group" aria-label="Choose accent colour">
+<button type="button" data-accent="pine" aria-label="Pine"></button>
+<button type="button" data-accent="tide" aria-label="Tide"></button>
+<button type="button" data-accent="iris" aria-label="Iris"></button>
+<button type="button" data-accent="clay" aria-label="Clay"></button>
+</div>
+<label class="toggle-row"><span>Card artwork<small>Show wave lines on your balance</small></span><input type="checkbox" id="pref-art" role="switch"></label>
+<label class="toggle-row"><span>Reduce motion<small id="motion-state">Skip transitions and animations</small></span><input type="checkbox" id="pref-motion" role="switch"></label>
+<label class="pref-row">Rupee display <select id="pref-currency"><option value="symbol">₹1,25,000</option><option value="code">INR 1,25,000</option></select></label>
+</section><section class="panel" aria-label="Encrypted backups"><h2>Encrypted backup</h2>
 <p id="last-backup" data-status="tight">Last backed up: Never</p>
 <button type="button" id="vault-export">Export encrypted backup</button>
 <button type="button" id="vault-restore">Restore encrypted backup</button></section>
-<section class="settings-section"><h2>Appearance &amp; accessibility</h2><label class="pref-row">Appearance <select id="pref-appearance" name="appearance">
-<option value="system">System Default</option><option value="light">Light</option><option value="dark">Dark</option>
-</select></label>
-<label><input type="checkbox" id="pref-motion"> Reduce motion</label>
-<label class="pref-row">Rupee display <select id="pref-currency"><option value="symbol">₹1,25,000</option><option value="code">INR 1,25,000</option></select></label>
-<button type="button" id="vault-intro">Replay walkthrough</button></section><section class="settings-section"><h2>Data &amp; privacy</h2>
+<section class="settings-section"><h2>Getting started</h2><button type="button" id="vault-intro">Replay walkthrough</button></section><section class="settings-section"><h2>Data &amp; privacy</h2>
 <button type="button" id="vault-sample">Explore sample plan</button>
 <button type="button" id="vault-reset">Reset app data</button>
-<details><summary>Privacy and version</summary><p>No account, internet access, or bank connection. Your plans stay on this device unless you export them.</p><p>Customer v1 development preview</p></details>
+<details><summary>Privacy and version</summary><p>No account, internet access, or bank connection. Your plans stay on this device unless you export them.</p><p>Till Then · Android preview</p></details>
 </section><p id="pref-notice" role="status"></p>
 <button type="button" id="preferences-close">Done</button>
 </dialog>
-<script src="shell.js"></script><script src="backup.js"></script><script src="core.js"></script><script src="insights.js"></script><script src="setup.js"></script><script src="app.js"></script><script src="intro.js"></script><script src="backup-ui.js"></script></body></html>
+<script src="shell.js"></script><script src="backup.js"></script><script src="core.js"></script><script src="insights.js"></script><script src="setup.js"></script><script src="design.js"></script><script src="app.js"></script><script src="intro.js"></script><script src="backup-ui.js"></script></body></html>

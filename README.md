@@ -13,7 +13,7 @@ Till Then is a personal payday budget planner, not a bank-balance tracker. It ca
 - Preview a purchase's impact before saving it. Edit, delete or correct an earlier expense.
 - Keep completed cycles in history. Optionally add a positive closing amount once to the new cycle.
 
-Calm Money. Clear Decisions. The welcome screen and Today share the same forest-green visual system. A single 12-second animated walkthrough explains rollover on the first launch; pause, skip or replay it. Reduced motion offers a static summary.
+Calm Money. Clear Decisions. The welcome screen and Today share a calm, premium visual system. Pine is the default; Tide, Iris and Clay are optional accents. Appearance follows the device or can be set manually. Navigation, sheet and screen transitions respect reduced motion. Card artwork can be turned off. A single 12-second animated walkthrough explains rollover on the first launch; pause, skip or replay it. Reduced motion offers a static summary.
 
 ## Screens
 
@@ -23,7 +23,7 @@ Calm Money. Clear Decisions. The welcome screen and Today share the same forest-
 | Plan | Income, set-asides, spending checkpoints, cumulative limits and cycle details. |
 | Activity | Search and filter the ledger, edit or backdate records. |
 | Insights | Spending pace, category breakdown and past cycle comparisons. |
-| Settings & Vault | System/light/dark appearance, reduced motion, encrypted backup and restore. |
+| Settings & Vault | System/light/dark, Pine/Tide/Iris/Clay accents, optional artwork, reduced motion, encrypted backup and restore. |
 
 The goal tracker, recurring commitments and manual investment contributions are planned extensions, not existing features.
 
