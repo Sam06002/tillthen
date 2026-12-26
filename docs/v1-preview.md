@@ -1,9 +1,9 @@
 # Till Then customer V1 preview
 
-Development branch only. Debug APKs use `app.finco.local.preview`, distinct from
+The current preview is maintained on `main`. Debug APKs use `app.finco.local.preview`, distinct from
 the earlier `app.finco.local` builds, so testing does not replace the previous
 app or its on-device data. There are no internet permissions or runtime CDN
-dependencies. Don’t uninstall a budget-bearing build to install a preview.
+dependencies. Don’t uninstall a budget-bearing build to install a preview. Separate build machines may use different debug signing keys; export an encrypted backup before attempting an update.
 
 ## Verification
 

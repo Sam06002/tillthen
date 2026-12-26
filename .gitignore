@@ -10,3 +10,20 @@ local.properties
 *.keystore
 __pycache__/
 /node_modules/
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Exported user backups and development output
+*.tillthen
+*.ttbackup
+playwright-report/
+test-results/
+.DS_Store
+Thumbs.db

@@ -14,6 +14,6 @@ The December 17 design concept is a visual reference, not an alternate budget en
 
 Unit and Chromium regression checks cover saved legacy fixtures, budget arithmetic, rollover, cumulative checkpoint updates, 320-pixel layouts at large font scales, navigation clearance, dark setup actions, draft restoration and encrypted backup recovery.
 
-Android CI/build, installation on physical Android devices, keyboard and gesture navigation, signed-update continuity and on-device encrypted import/export remain separate release gates.
+Android CI builds the debug APK and verifies the preview package and absence of internet permission. Installation on physical Android devices, keyboard and gesture navigation, signed-update continuity and on-device encrypted import/export remain separate release gates.
 
 Goals (reserve vs actual funding, payouts and release), manual investment contributions and recurring commitments remain an extension with a separate data-model and accounting acceptance suite. Do not ship the interactive concept’s fictional goal records or substitute them for real balances.
