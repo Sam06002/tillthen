@@ -7,9 +7,25 @@ const {tmpdir}=require('node:os');
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox']});
   const temp=await mkdtemp(path.join(tmpdir(),'tillthen-test-'));
-  const url=pathToFileURL(path.resolve('app/src/main/assets/index.html')).href;
-  async function contextWithSeen(options){
+  const assetRoot=path.resolve('app/src/main/assets');
+  const origin='https://appassets.androidplatform.net';
+  const url=origin+'/assets/index.html';
+  // Serve bundled files through the same secure origin as Android. Chromium's
+  // file:// localStorage behavior is undefined and may change across reloads.
+  // No requests are sent to the network, including during offline reload.
+  const bundled=new Set(['index.html','style.css','shell.css','appearance.css','shell.js','backup.js','core.js','insights.js','setup.js','design.js','app.js','intro.js','backup-ui.js']);
+  async function newContext(options){
     const context=await browser.newContext(options);
+    await context.route('**/*',async route=>{
+      const requested=new URL(route.request().url());
+      const name=requested.pathname.slice('/assets/'.length);
+      if(requested.origin!==origin||!requested.pathname.startsWith('/assets/')||!bundled.has(name))return route.abort();
+      await route.fulfill({path:path.join(assetRoot,name)});
+    });
+    return context;
+  }
+  async function contextWithSeen(options){
+    const context=await newContext(options);
     await context.addInitScript(()=>localStorage.setItem("tillthen.intro.seen.v1","1"));
     return context;
   }
@@ -28,7 +44,7 @@ const {tmpdir}=require('node:os');
   try{
     // A real first launch opens once; reopening keeps access to the entire welcome screen.
     for(const colorScheme of ['light','dark']){
-      const c=await browser.newContext({colorScheme,viewport:{width:320,height:700},reducedMotion:colorScheme==='dark'?'reduce':'no-preference'});
+      const c=await newContext({colorScheme,viewport:{width:320,height:700},reducedMotion:colorScheme==='dark'?'reduce':'no-preference'});
       const page=await c.newPage();
       await page.clock.install();
       await page.goto(url);
@@ -426,7 +442,9 @@ const {tmpdir}=require('node:os');
     await target.waitForFunction(()=>document.querySelector('.hero'));
     assert.equal(await target.evaluate(()=>window.restoreDocumentMarker),true,'Restore must render without navigating the Android WebView.');
     assert.deepEqual(await target.evaluate(()=>cycles),before);
+    assert.equal(await target.evaluate(()=>localStorage.getItem(key)),JSON.stringify(before),'Restored records must be persisted');
     await target.evaluate(()=>localStorage.setItem(key,'corrupt'));await target.reload();
+    assert.equal(await target.evaluate(()=>localStorage.getItem(key)),'corrupt','Retain unreadable bytes across reload for recovery');
     assert.match(await target.locator('h1').innerText(),/saved budget/);
     assert.equal(await target.locator('#export-budget').isVisible(),true);
     await chooseBackup(target,saved);
@@ -439,6 +457,14 @@ const {tmpdir}=require('node:os');
     await target.waitForFunction(()=>document.querySelector('.hero'));
     assert.equal(await target.evaluate(()=>window.restoreDocumentMarker),true,'Restore must render without navigating the Android WebView.');
     assert.deepEqual(await target.evaluate(()=>cycles),before);
+    // The direct-file preview is supported too; keep it a separate smoke test.
+    const fileContext=await browser.newContext({reducedMotion:'reduce',offline:true});
+    await fileContext.addInitScript(()=>localStorage.setItem('tillthen.intro.seen.v1','1'));
+    const filePage=await fileContext.newPage();
+    await filePage.goto(pathToFileURL(path.join(assetRoot,'index.html')).href);
+    await click(filePage,'Explore a sample plan');
+    assert.equal(await filePage.locator('.hero').isVisible(),true);
+    await fileContext.close();
     console.log('Passed setup draft, failed writes, retry, encrypted export, clean browser restore and corrupt-data recovery.');
   }finally{await browser.close();await rm(temp,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
