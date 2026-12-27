@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 preview
+
+- Changed the Android launcher name to Till Then. The preview package, budgeting logic and encrypted backup format are unchanged.
+- Published the verified debug APK with a SHA-256 checksum on GitHub Releases.
+
 ## 1.0.3 preview
 
 - Added System, Light and Dark appearance options with Pine, Tide, Iris and Clay accents.

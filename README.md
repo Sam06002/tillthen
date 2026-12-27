@@ -5,12 +5,12 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Android-8%2B-green" alt="Android 8 and above">
 </p>
-<p align="center"><a href="https://github.com/Sam06002/tillthen/releases/download/v1.0.3-preview/Till-Then-v1.0.3-preview.apk"><strong>Download Android APK (v1.0.3 preview)</strong></a> · <a href="https://github.com/Sam06002/tillthen/releases/tag/v1.0.3-preview">Release notes and checksum</a></p>
+<p align="center"><a href="https://github.com/Sam06002/tillthen/releases/download/v1.0.4-preview/Till-Then-v1.0.4-preview.apk"><strong>Download Android APK (v1.0.4 preview)</strong></a> · <a href="https://github.com/Sam06002/tillthen/releases/tag/v1.0.4-preview">Release notes and checksum</a></p>
 <p align="center"><img src="docs/today-preview.png" width="320" alt="Till Then Today screen using fictional sample-plan data"></p>
 
 Till Then is an offline-first, manual-entry personal finance planner for the time between paydays. It is not a bank-balance tracker: the safe-to-spend calculation depends on the income, planned set-asides and expenses you record.
 
-**Status:** v1.0.3 preview. The Android debug build, budget unit tests and browser regression suite run in CI. Physical-device compatibility and release signing remain release gates; this is not yet a production-signed app.
+**Status:** v1.0.4 preview. The Android debug build, budget unit tests and browser regression suite run in CI. Physical-device compatibility and release signing remain release gates; this is not yet a production-signed app.
 
 ## Features
 
@@ -38,7 +38,7 @@ Open [http://127.0.0.1:8787](http://127.0.0.1:8787) in a modern browser, skip th
 
 ### Android preview
 
-**[Download the Android APK directly](https://github.com/Sam06002/tillthen/releases/download/v1.0.3-preview/Till-Then-v1.0.3-preview.apk)** or visit the [public preview release](https://github.com/Sam06002/tillthen/releases/tag/v1.0.3-preview) for release notes and SHA-256 verification. No GitHub login is required. Open the downloaded APK on an Android 8+ device; Android may ask you to allow installation from the app that opened the file. Use sample data for initial testing.
+**[Download the Android APK directly](https://github.com/Sam06002/tillthen/releases/download/v1.0.4-preview/Till-Then-v1.0.4-preview.apk)** or visit the [public preview release](https://github.com/Sam06002/tillthen/releases/tag/v1.0.4-preview) for release notes and SHA-256 verification. No GitHub login is required. The installed launcher name is **Till Then**. Open the downloaded APK on an Android 8+ device; Android may ask you to allow installation from the app that opened the file. Use sample data for initial testing.
 
 Development builds are also attached to successful runs of [Android and budget checks](https://github.com/Sam06002/tillthen/actions/workflows/android.yml) for 14 days. iOS is not yet supported.
 

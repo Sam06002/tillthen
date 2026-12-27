@@ -1,6 +1,6 @@
 # Till Then V1 roadmap and release gates
 
-**Current baseline:** 1.0.3 preview. The purpose of V1 is to answer “How much can I safely spend before my next payday or spending checkpoint?” using only the money and expenses recorded by the user.
+**Current baseline:** 1.0.4 preview. The purpose of V1 is to answer “How much can I safely spend before my next payday or spending checkpoint?” using only the money and expenses recorded by the user.
 
 ## Shipped in the preview
 
