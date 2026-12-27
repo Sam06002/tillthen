@@ -1,0 +1,75 @@
+name: Publish Android preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-preview.yml'
+permissions:
+  contents: read
+concurrency:
+  group: publish-android-preview
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Sam06002/tillthen' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v1.0.3-preview
+      SOURCE: d3648e715287b75680615a4a7b2fea240539ee6b
+      RUN_ID: '52004201677'
+    steps:
+      - name: Require verified source and no existing release
+        id: check
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$SOURCE" '.head_sha == $sha and .head_branch == "main" and .conclusion == "success"' >/dev/null
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+      - name: Download the APK from the successful verification run
+        if: steps.check.outputs.publish == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: till-then-debug-d3648e715287b75680615a4a7b2fea240539ee6b
+          run-id: 52004201677
+          github-token: ${{ github.token }}
+          path: dist
+      - name: Verify and publish the preview
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          apk=dist/Till-Then-v1.0.3-preview.apk
+          mv dist/app-debug.apk "$apk"
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$build_tools/apksigner" verify --print-certs "$apk"
+          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='app.finco.local.preview' versionCode='13' versionName='1.0.3-preview'"
+          permissions="$("$build_tools/aapt" dump permissions "$apk")"
+          if grep -F 'android.permission.INTERNET' <<< "$permissions"; then exit 1; fi
+          (cd dist && sha256sum Till-Then-v1.0.3-preview.apk > SHA256SUMS.txt)
+          cat > /tmp/till-then-release-notes.md <<'NOTES'
+          ## Till Then v1.0.3 — Android preview
+
+          Know what you can spend until payday. One amount, one deadline.
+
+          ### Download
+          Install the APK below on Android 8 or later. The app is offline-first, with no account, bank connection or internet permission.
+
+          - Four appearance palettes, Light/Dark/System modes, and animated navigation.
+          - Safe-to-spend budget, live expense preview, pay-cycle planning, activity and insights.
+          - Encrypted backup and restore.
+
+          ### Before installing
+          This is a **debug-signed public testing preview**, not a production-signed release. Physical-device verification is still pending. Use sample data for initial evaluation. If upgrading from another debug build, its signing key may differ; export an encrypted backup before any migration, and never uninstall important data merely to resolve a signature mismatch.
+
+          The APK comes from the successful [Android and budget checks run #33](https://github.com/Sam06002/tillthen/actions/runs/52004201677). A SHA-256 checksum is included. Source code is MIT licensed. iOS is not yet supported.
+          NOTES
+          gh release create "$TAG" "$apk" dist/SHA256SUMS.txt --target "$SOURCE" --title 'Till Then v1.0.3 Preview — Android' --prerelease --notes-file /tmp/till-then-release-notes.md
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets
