@@ -22,8 +22,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: v1.0.4-preview
-      SOURCE: d9018bf6d2a7d940ccb15644e362f5512497d009
-      RUN_ID: '52070085118'
+      SOURCE: ${{ github.sha }}
     steps:
       - name: Require verified source and no existing release
         id: check
@@ -34,10 +33,16 @@ jobs:
             exit 0
           fi
           for attempt in {1..36}; do
-            run="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")"
+            run="$(gh api "repos/$GH_REPO/actions/workflows/android.yml/runs?head_sha=$SOURCE&event=push&per_page=1" | jq -c '.workflow_runs[0] // empty')"
+            if [[ -z "$run" ]]; then
+              if [[ "$attempt" == 36 ]]; then exit 1; fi
+              sleep 10
+              continue
+            fi
             jq -e --arg sha "$SOURCE" '.head_sha == $sha and .head_branch == "main" and .event == "push"' <<< "$run" >/dev/null
             if [[ "$(jq -r '.status' <<< "$run")" == completed ]]; then
               jq -e '.conclusion == "success"' <<< "$run" >/dev/null
+              echo "run_id=$(jq -r '.id' <<< "$run")" >> "$GITHUB_OUTPUT"
               break
             fi
             if [[ "$attempt" == 36 ]]; then exit 1; fi
@@ -48,12 +53,14 @@ jobs:
         if: steps.check.outputs.publish == 'true'
         uses: actions/download-artifact@v4
         with:
-          name: till-then-debug-d9018bf6d2a7d940ccb15644e362f5512497d009
-          run-id: 52070085118
+          name: till-then-debug-${{ github.sha }}
+          run-id: ${{ steps.check.outputs.run_id }}
           github-token: ${{ github.token }}
           path: dist
       - name: Verify and publish the preview
         if: steps.check.outputs.publish == 'true'
+        env:
+          RUN_ID: ${{ steps.check.outputs.run_id }}
         run: |
           set -euo pipefail
           apk=dist/Till-Then-v1.0.4-preview.apk
@@ -84,7 +91,8 @@ jobs:
           ### Before installing
           This is a **debug-signed public testing preview**, not a production-signed release. Physical-device verification is still pending. Use sample data for initial evaluation. If upgrading from another debug build, its signing key may differ; export an encrypted backup before any migration, and never uninstall important data merely to resolve a signature mismatch.
 
-          The APK comes from the successful [Android and budget checks](https://github.com/Sam06002/tillthen/actions/runs/52070085118). A SHA-256 checksum is included. Source code is MIT licensed. iOS is not yet supported.
+          A SHA-256 checksum is included. Source code is MIT licensed. iOS is not yet supported.
           NOTES
+          printf '\nVerified CI run: https://github.com/%s/actions/runs/%s\n' "$GH_REPO" "$RUN_ID" >> /tmp/till-then-release-notes.md
           gh release create "$TAG" "$apk" dist/SHA256SUMS.txt --target "$SOURCE" --title 'Till Then v1.0.4 Preview — Android' --prerelease --notes-file /tmp/till-then-release-notes.md
           gh release view "$TAG" --json url,isDraft,isPrerelease,assets
